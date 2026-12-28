@@ -59,7 +59,13 @@ export interface Command {
 }
 
 /** The headings commands are listed under, in order. */
-export const GROUPS = ['Signing in', 'Building an app', 'Development stores', 'Themes'] as const;
+export const GROUPS = [
+  'Signing in',
+  'Building an app',
+  'Development stores',
+  'Themes',
+  'Selling themes',
+] as const;
 export type Group = (typeof GROUPS)[number];
 
 /** Flags every command takes, read before the command runs. */
@@ -131,6 +137,31 @@ const DEVELOPMENT_STORES = {
   path: '/get-started/development-stores',
 } as const;
 const THEMES = { title: 'Themes', path: '/themes' } as const;
+const SELLING_THEMES = { title: 'Publish a theme', path: '/themes/selling' } as const;
+
+const LISTING_SLUG = {
+  name: 'slug',
+  required: true,
+  description: 'The listing, by its address.',
+} as const;
+
+const TAGLINE = {
+  name: 'tagline',
+  value: '<text>',
+  description: 'One line under the name on the catalogue card. At most 140 characters.',
+} as const;
+
+const DESCRIPTION = {
+  name: 'description',
+  value: '<text>',
+  description: 'The words on the listing page. At most 4000 characters.',
+} as const;
+
+const HOMEPAGE = {
+  name: 'homepage',
+  value: '<url>',
+  description: "The theme's own page, an https address.",
+} as const;
 const FUNCTIONS = { title: 'Checkout functions', path: '/build-apps/checkout-functions' } as const;
 
 export const COMMANDS = [
@@ -668,6 +699,170 @@ export const COMMANDS = [
     ],
     examples: ['theme publish', 'theme publish --yes'],
     guide: THEMES,
+  },
+  {
+    id: 'theme.listing.create',
+    path: ['theme', 'listing', 'create'],
+    group: 'Selling themes',
+    summary:
+      'Make a listing in the theme catalogue, which no shop sees until a version is published.',
+    args: [],
+    flags: [
+      {
+        name: 'slug',
+        value: '<slug>',
+        description:
+          "The listing's address: lowercase letters, numbers and single hyphens. It is yours for good.",
+      },
+      {
+        name: 'name',
+        value: '<name>',
+        description: 'The name merchants see. At most 80 characters.',
+      },
+      TAGLINE,
+      DESCRIPTION,
+      HOMEPAGE,
+    ],
+    examples: [
+      'theme listing create --slug harbour --name Harbour --tagline "Calm pages for a home shop"',
+    ],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.listing.show',
+    path: ['theme', 'listing', 'show'],
+    group: 'Selling themes',
+    summary: 'Show one of your theme listings with its versions, or list them all.',
+    args: [
+      {
+        name: 'slug',
+        required: false,
+        description: 'The listing, by its address. Every listing you have when not given.',
+      },
+    ],
+    flags: [json('the listings')],
+    examples: ['theme listing show', 'theme listing show harbour'],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.listing.edit',
+    path: ['theme', 'listing', 'edit'],
+    group: 'Selling themes',
+    summary: 'Change the words or the price on one of your theme listings.',
+    args: [LISTING_SLUG],
+    flags: [
+      {
+        name: 'name',
+        value: '<name>',
+        description: 'A new name. At most 80 characters.',
+      },
+      { ...TAGLINE, description: `${TAGLINE.description} Pass "" to clear it.` },
+      { ...DESCRIPTION, description: `${DESCRIPTION.description} Pass "" to clear it.` },
+      { ...HOMEPAGE, description: `${HOMEPAGE.description} Pass "" to clear it.` },
+      {
+        name: 'price',
+        value: '<prices>',
+        description:
+          'What one shop pays, once, every later version included: all four of usd, gbp, eur and inr by hand, like usd=49,gbp=39,eur=45,inr=3999. Pass free to make it free.',
+      },
+    ],
+    examples: [
+      'theme listing edit harbour --tagline "Calm pages for a home shop"',
+      'theme listing edit harbour --homepage ""',
+      'theme listing edit harbour --price usd=49,gbp=39,eur=45,inr=3999',
+    ],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.release',
+    path: ['theme', 'release'],
+    group: 'Selling themes',
+    summary:
+      'Check a theme folder the way the catalogue will, send it as the next version of a listing, and publish it.',
+    args: [
+      {
+        name: 'folder',
+        required: false,
+        description:
+          'The theme folder, with `theme.json`, an `assets` folder for the pictures it names and a `previews` folder for up to eight screenshots. This directory when not given.',
+      },
+    ],
+    flags: [
+      {
+        name: 'listing',
+        value: '<slug>',
+        description: 'The listing this is the next version of. Required.',
+      },
+      {
+        name: 'note',
+        value: '<text>',
+        description: 'What changed, shown beside the version. At most 2000 characters.',
+      },
+      {
+        name: 'draft',
+        description: 'Stop before publishing, leaving a draft that no shop sees.',
+      },
+      {
+        name: 'check',
+        description: 'Run the checks on the folder and send nothing.',
+      },
+    ],
+    examples: [
+      'theme release ./harbour --listing harbour --note "Wider product pictures"',
+      'theme release --listing harbour --draft',
+      'theme release ./harbour --listing harbour --check',
+    ],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.dev',
+    path: ['theme', 'dev'],
+    group: 'Selling themes',
+    summary:
+      'Run the checks a release runs, theme.css included, each time a file in the folder is saved, sending nothing.',
+    args: [
+      {
+        name: 'folder',
+        required: false,
+        description: 'The theme folder. This directory when not given.',
+      },
+    ],
+    flags: [
+      {
+        name: 'once',
+        description: 'Check once and stop, rather than watching.',
+      },
+    ],
+    examples: ['theme dev ./harbour', 'theme dev --once'],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.versions',
+    path: ['theme', 'versions'],
+    group: 'Selling themes',
+    summary: "List a theme listing's versions, newest first, drafts and withdrawn ones included.",
+    args: [LISTING_SLUG],
+    flags: [json('the versions')],
+    examples: ['theme versions harbour'],
+    guide: SELLING_THEMES,
+  },
+  {
+    id: 'theme.withdraw',
+    path: ['theme', 'withdraw'],
+    group: 'Selling themes',
+    summary:
+      'Take a published version out of the theme catalogue for good, while shops that installed it keep it.',
+    args: [
+      LISTING_SLUG,
+      {
+        name: 'version',
+        required: true,
+        description: 'The version to withdraw, as `theme versions` lists it.',
+      },
+    ],
+    flags: [],
+    examples: ['theme withdraw harbour 3'],
+    guide: SELLING_THEMES,
   },
 ] as const satisfies readonly Command[];
 

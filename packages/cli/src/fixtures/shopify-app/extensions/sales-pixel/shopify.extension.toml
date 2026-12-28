@@ -1,0 +1,18 @@
+type = "web_pixel_extension"
+name = "Sales pixel"
+handle = "sales-pixel"
+runtime_context = "strict"
+
+[customer_privacy]
+analytics = true
+marketing = true
+preferences = false
+sale_of_data = "enabled"
+
+[settings]
+type = "object"
+
+[settings.fields.accountID]
+name = "Account ID"
+description = "Your account at the collector"
+type = "single_line_text_field"

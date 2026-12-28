@@ -93,6 +93,14 @@ export const basketInput = z.object({
   delivery: z.object({ id, type: z.string(), title: z.string(), amount: minor }).nullable(),
   /** `web` for the shop's own checkout, `agent` for an AI agent's. */
   channel: z.enum(['web', 'agent']),
+  /**
+   * Your own A/B tests this shopper was shown, by experiment id: the variant,
+   * and the value you gave it. Never another app's tests or the merchant's.
+   * Empty for a shopper in none of yours.
+   */
+  experiments: z
+    .record(z.string(), z.object({ variant: z.string(), value: z.unknown() }))
+    .default({}),
 });
 export type BasketInput = z.infer<typeof basketInput>;
 

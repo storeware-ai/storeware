@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { components, MAX_COMPONENT_NODES, parseComponents } from './components';
-import { ManifestError, parseManifest, settingAccepts } from './manifest';
+import { ManifestError, manifestUrls, parseManifest, settingAccepts } from './manifest';
 
 const BASE = `
 [app]
@@ -159,6 +159,43 @@ url = "https://reviews.example.com/rates"
     expect(problemsOf(source)).toEqual([
       'checkout.delivery_rates: needs checkout:read, which oauth.scopes does not request',
     ]);
+  });
+
+  it('reads [search], whose addresses join the ones the merchant is shown', () => {
+    const manifest = parseManifest(`${BASE}
+[search]
+url = "https://reviews.example.com/search"
+suggest_url = "https://reviews.example.com/suggest"
+`);
+    expect(manifest.search).toEqual({
+      url: 'https://reviews.example.com/search',
+      suggest_url: 'https://reviews.example.com/suggest',
+    });
+    expect(manifestUrls(manifest)).toEqual(
+      expect.arrayContaining([
+        'https://reviews.example.com/search',
+        'https://reviews.example.com/suggest',
+      ]),
+    );
+  });
+
+  it('refuses search without products:read, since its answer names products', () => {
+    const source = `${BASE.replace('"products:read", "checkout:read"', '"checkout:read"')}
+[search]
+url = "https://reviews.example.com/search"
+`;
+    expect(problemsOf(source)).toContain(
+      'search: needs products:read, which oauth.scopes does not request',
+    );
+  });
+
+  it('refuses a search address that is not https, and anything else under [search]', () => {
+    expect(() =>
+      parseManifest(`${BASE}\n[search]\nurl = "http://reviews.example.com/s"\n`),
+    ).toThrow(ManifestError);
+    expect(() =>
+      parseManifest(`${BASE}\n[search]\nurl = "https://reviews.example.com/s"\nranking = "mine"\n`),
+    ).toThrow(ManifestError);
   });
 
   it('refuses a trigger key with digits, which an event name cannot carry', () => {

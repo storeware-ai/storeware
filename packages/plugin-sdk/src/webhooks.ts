@@ -1,4 +1,5 @@
 import { hmacSha256Hex, timingSafeEqual } from './crypto';
+import type { AnyPixelEvent } from './web-pixel';
 
 /**
  * Webhook verification for plugin authors.
@@ -64,7 +65,17 @@ export interface VerifyWebhookOptions {
  * your block or tool endpoint, because it was signed as a webhook.
  */
 export type SignedRequestKind =
-  'webhook' | 'tool' | 'knowledge' | 'block' | 'proxy' | 'action' | 'lifecycle' | 'rates';
+  | 'webhook'
+  | 'tool'
+  | 'knowledge'
+  | 'block'
+  | 'proxy'
+  | 'action'
+  | 'lifecycle'
+  | 'rates'
+  | 'search'
+  | 'suggest'
+  | 'pixel';
 
 export const KIND_HEADER = 'storeware-kind';
 
@@ -137,4 +148,28 @@ export function verifyWebhook<T = unknown>(
   options: VerifyWebhookOptions,
 ): Promise<StorewareEvent<T>> {
   return verifySignedRequest<StorewareEvent<T>>({ ...options, kind: 'webhook' });
+}
+
+/**
+ * What Storeware's servers send a web pixel's `server_url`: a batch of the
+ * events the shopper's browser reported, or one finished checkout from the
+ * order itself. Signed as `pixel`.
+ */
+export interface PixelDelivery {
+  v: 1;
+  app: string;
+  pixel: string;
+  /**
+   * Which copy this is. `browser`: what the shop page reported, which a script
+   * on the shop could also have sent, and never a finished checkout. `order`:
+   * a paid order's `checkout_completed`, from the order itself, the one to
+   * count sales by.
+   */
+  from: 'browser' | 'order';
+  events: AnyPixelEvent[];
+}
+
+/** Verifies a delivery to a pixel's `server_url` and returns it. */
+export function verifyPixelDelivery(options: VerifyWebhookOptions): Promise<PixelDelivery> {
+  return verifySignedRequest<PixelDelivery>({ ...options, kind: 'pixel' });
 }

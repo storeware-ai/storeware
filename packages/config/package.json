@@ -5,14 +5,16 @@
   "type": "module",
   "files": [
     "tsconfig",
-    "eslint"
+    "eslint",
+    "vitest"
   ],
   "exports": {
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./eslint/base": "./eslint/base.js",
-    "./eslint/nextjs": "./eslint/nextjs.js"
+    "./eslint/nextjs": "./eslint/nextjs.js",
+    "./vitest/test-groups": "./vitest/test-groups.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

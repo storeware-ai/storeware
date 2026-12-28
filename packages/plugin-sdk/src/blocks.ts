@@ -15,6 +15,43 @@ export interface StorefrontBlockRequest {
   block: string;
   storeId: string;
   context: Record<string, string>;
+  /**
+   * What is in the shopper's basket, on `storefront.cart.summary` only. Never
+   * who the shopper is: no name, no email, no address, no basket id. Absent
+   * when the basket could not be read for this shopper.
+   */
+  basket?: BlockBasket;
+  /** The products on the page, on `storefront.product.card` only. */
+  products?: { id: string; handle: string }[];
+}
+
+/** A basket as a `storefront.cart.summary` block is told it. Amounts are in minor units. */
+export interface BlockBasket {
+  currency: string;
+  /** What the lines cost together, before delivery, tax and discounts. */
+  subtotalAmount: number;
+  lines: {
+    productId: string;
+    variantId: string;
+    title: string;
+    variantTitle: string | null;
+    quantity: number;
+    unitAmount: number;
+    /** `unitAmount` times `quantity`. */
+    lineAmount: number;
+  }[];
+}
+
+/**
+ * What Storeware posts for `storefront.product.card`: every card on one page,
+ * at most 48, in one request. Answer with `productCards(...)` from
+ * `@storeware/plugin-sdk/components`.
+ */
+export interface ProductCardsRequest {
+  block: 'storefront.product.card';
+  storeId: string;
+  context: Record<string, string>;
+  products: { id: string; handle: string }[];
 }
 
 /**
@@ -66,4 +103,22 @@ export async function verifySectionRequest(
     throw new WebhookVerificationError('not a section request');
   }
   return request as StorefrontSectionRequest;
+}
+
+/**
+ * Verifies a `storefront.product.card` request and returns the products it
+ * names. Signed as a block, so one endpoint can serve both; this refuses a
+ * request for any other slot.
+ */
+export async function verifyProductCardsRequest(
+  options: VerifyWebhookOptions,
+): Promise<ProductCardsRequest> {
+  const request = await verifySignedRequest<Partial<ProductCardsRequest>>({
+    ...options,
+    kind: 'block',
+  });
+  if (request.block !== 'storefront.product.card' || !Array.isArray(request.products)) {
+    throw new WebhookVerificationError('not a product cards request');
+  }
+  return request as ProductCardsRequest;
 }

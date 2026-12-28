@@ -48,6 +48,8 @@ export const DOCS = {
   hosting: '/build-apps/hosting',
   functions: '/build-apps/checkout-functions',
   storefront: '/extensions/storefront',
+  webPixels: '/extensions/web-pixels',
+  appEmbeds: '/extensions/app-embeds',
   admin: '/extensions/admin',
   automations: '/extensions/automations',
   appProxy: '/extensions/app-proxy',
@@ -91,6 +93,15 @@ export interface ShopifyExtension {
   name?: string;
   handle?: string;
   targeting?: { target?: string; url?: string; module?: string }[];
+  /** A web pixel's `[customer_privacy]`: what Shopify asked the shopper for. */
+  customerPrivacy?: {
+    analytics?: boolean;
+    marketing?: boolean;
+    preferences?: boolean;
+    saleOfData?: string;
+  };
+  /** A web pixel's `[settings.fields]`, by key, with Shopify's own field type. */
+  settingsFields?: { key: string; name: string; type: string; description?: string }[];
   /** Where it was read from, for the report. */
   source?: string;
 }
@@ -191,8 +202,8 @@ export const SHOPIFY_SCOPES: Readonly<Record<string, ScopeRule>> = {
   read_users: { to: 'staff:read' },
   ...none(
     'script_tags',
-    'Scripts are not injected into a shop here. Use storefront blocks and sections.',
-    DOCS.storefront,
+    'Your own script goes in an app embed, under [[extensions.embeds]].',
+    DOCS.appEmbeds,
   ),
   ...none('cart_transforms', 'Write a checkout function instead.', DOCS.functions),
   ...none('validations', 'Write a cart_validation checkout function instead.', DOCS.functions),
@@ -208,8 +219,16 @@ export const SHOPIFY_SCOPES: Readonly<Record<string, ScopeRule>> = {
   ...none('metaobjects', 'No metaobjects. An app declares its own fields under [metafields].'),
   ...none('metaobject_definitions', 'No metaobjects. Declare fields under [metafields].'),
   ...none('files', 'No equivalent scope.'),
-  ...none('pixels', 'No web pixels.'),
-  ...none('customer_events', 'No web pixels.'),
+  ...none(
+    'pixels',
+    'A web pixel needs no scope here. It is declared under [[web_pixels]].',
+    DOCS.webPixels,
+  ),
+  ...none(
+    'customer_events',
+    'A web pixel needs no scope here. It is declared under [[web_pixels]].',
+    DOCS.webPixels,
+  ),
   ...none('payment_terms', 'No equivalent scope.'),
   ...none('customer_merge', 'No equivalent scope.'),
   ...none('store_credit_account_transactions', 'No equivalent scope.'),
@@ -256,6 +275,7 @@ export const TOPIC_SCOPES: Readonly<Record<string, readonly string[]>> = {
   'subscription.charged.v1': ['subscriptions:read'],
   'subscription.payment_failed.v1': ['subscriptions:read'],
   'subscription.skipped.v1': ['subscriptions:read'],
+  'customer.created.v1': ['customers:read'],
   'company.created.v1': ['companies:read'],
   'company.updated.v1': ['companies:read'],
   'theme.published.v1': ['stores:read'],
@@ -294,6 +314,7 @@ export const SHOPIFY_TOPICS: Readonly<Record<string, keyof typeof TOPIC_SCOPES>>
   'subscription_billing_attempts/success': 'subscription.charged.v1',
   'subscription_billing_attempts/failure': 'subscription.payment_failed.v1',
   'subscription_billing_cycles/skip': 'subscription.skipped.v1',
+  'customers/create': 'customer.created.v1',
   'companies/create': 'company.created.v1',
   'companies/update': 'company.updated.v1',
   'themes/publish': 'theme.published.v1',
@@ -323,9 +344,9 @@ const TOPIC_HINTS: Readonly<Record<string, string>> = {
   'products/delete': 'Products are archived here, not deleted. See product.archived.v1.',
   'orders/updated': 'No catch all. order.changed.v1 and order.adjusted.v1 cover edits and money.',
   'orders/fulfilled': 'Listen for fulfillment.created.v1 instead.',
-  'customers/create': 'No customer events beyond erasure and consent.',
-  'customers/update': 'No customer events beyond erasure and consent.',
-  'customers/delete': 'No customer events beyond erasure and consent.',
+  'customers/update':
+    'No event for an edited customer. customer.created.v1 and customer.subscribed.v1 are the closest.',
+  'customers/delete': 'Listen for customer.erased.v1 instead.',
 };
 
 /* ------------------------------------------------------------------------ */
@@ -372,6 +393,8 @@ const SLUG = /^[a-z0-9][a-z0-9-]{1,62}$/;
 const APP_PATH = /^\/[A-Za-z0-9._~/-]*$/;
 const MAX_NAVIGATION = 5;
 const MAX_PLANS = 6;
+/** As `MAX_WEB_PIXELS` in the SDK, which this package does not import at run time. */
+const MAX_PIXELS = 3;
 
 type Table = Record<string, unknown>;
 
@@ -470,7 +493,8 @@ function extensionDocs(extension: ShopifyExtension): { reason: string; docs: Doc
   const anyTarget = (prefix: string) => targets.some((t) => t.startsWith(prefix));
   if (type === 'theme' || type === 'theme_app_extension') {
     return {
-      reason: 'App blocks and app embeds become storefront blocks and sections.',
+      reason:
+        'App blocks become storefront blocks and sections. An app embed goes under [[extensions.embeds]].',
       docs: DOCS.storefront,
     };
   }
@@ -499,9 +523,6 @@ function extensionDocs(extension: ShopifyExtension): { reason: string; docs: Doc
       reason: 'No checkout or customer account UI extensions. Checkout functions shape checkout.',
       docs: DOCS.comingFromShopify,
     };
-  }
-  if (type === 'web_pixel_extension') {
-    return { reason: 'No web pixels.', docs: DOCS.comingFromShopify };
   }
   if (anyTarget('admin.') || type.startsWith('admin_') || type === 'ui_extension') {
     return {
@@ -533,8 +554,76 @@ export function extensionsIn(source: unknown, origin?: string): ShopifyExtension
       ...(str(t.url) ? { url: str(t.url)! } : {}),
       ...(str(t.module) ? { module: str(t.module)! } : {}),
     })),
+    ...privacyOf(entry),
+    ...settingsFieldsOf(entry),
     ...(origin ? { source: origin } : {}),
   }));
+}
+
+function privacyOf(entry: Record<string, unknown>): Pick<ShopifyExtension, 'customerPrivacy'> {
+  const privacy = entry.customer_privacy;
+  if (!isTable(privacy)) return {};
+  const flag = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+  return {
+    customerPrivacy: {
+      ...(flag(privacy.analytics) !== undefined ? { analytics: flag(privacy.analytics)! } : {}),
+      ...(flag(privacy.marketing) !== undefined ? { marketing: flag(privacy.marketing)! } : {}),
+      ...(flag(privacy.preferences) !== undefined
+        ? { preferences: flag(privacy.preferences)! }
+        : {}),
+      ...(str(privacy.sale_of_data) ? { saleOfData: str(privacy.sale_of_data)! } : {}),
+    },
+  };
+}
+
+function settingsFieldsOf(
+  entry: Record<string, unknown>,
+): Pick<ShopifyExtension, 'settingsFields'> {
+  const settings = entry.settings;
+  if (!isTable(settings) || !isTable(settings.fields)) return {};
+  return {
+    settingsFields: Object.entries(settings.fields)
+      .filter((pair): pair is [string, Record<string, unknown>] => isTable(pair[1]))
+      .map(([key, field]) => ({
+        key,
+        name: str(field.name) ?? key,
+        type: str(field.type) ?? 'single_line_text_field',
+        ...(str(field.description) ? { description: str(field.description)! } : {}),
+      })),
+  };
+}
+
+/** Shopify's setting field types, as `[[settings]]` types. */
+const SETTING_TYPE: Readonly<Record<string, string>> = {
+  single_line_text_field: 'single_line_text',
+  multi_line_text_field: 'multi_line_text',
+  number_integer: 'integer',
+  number_decimal: 'decimal',
+  boolean: 'boolean',
+  url: 'url',
+  color: 'color',
+};
+
+/** Every event a Storeware pixel can hear: Shopify's standard events, by the same names. */
+const PIXEL_EVENTS = [
+  'page_viewed',
+  'product_viewed',
+  'collection_viewed',
+  'search_submitted',
+  'cart_viewed',
+  'product_added_to_cart',
+  'checkout_started',
+  'checkout_completed',
+] as const;
+
+/** A Shopify key as lower_snake_case: `accountID` is `account_id`. */
+function snakeKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .toLowerCase()
+    .replace(/^[^a-z]+/, '')
+    .slice(0, 64);
 }
 
 /** Checks a `--plans` file's contents, and says plainly what is wrong. */
@@ -664,6 +753,8 @@ export function importShopify(shopify: unknown, options: ImportOptions = {}): Im
   /* Navigation: admin links and app preferences --------------------------- */
 
   const navigation: { label: string; path: string }[] = [];
+  const pixelLines: string[] = [];
+  const pixelSettings: string[] = [];
   const extensions = [
     ...extensionsIn({ extensions: shopify.extensions }),
     ...(options.extensions ?? []),
@@ -697,6 +788,80 @@ export function importShopify(shopify: unknown, options: ImportOptions = {}): Im
             ? `Storeware lists at most ${MAX_NAVIGATION} pages under your home.`
             : 'Its link leaves your app, and navigation stays inside it.',
         DOCS.admin,
+      );
+      continue;
+    }
+    if (extension.type === 'web_pixel_extension') {
+      if (pixelLines.length >= MAX_PIXELS) {
+        skip(item, `An app has at most ${MAX_PIXELS} web pixels.`, DOCS.webPixels);
+        continue;
+      }
+      const handle =
+        snakeKey(extension.handle ?? label).slice(0, 32) || `pixel_${pixelLines.length + 1}`;
+      const folderOf = extension.source
+        ? extension.source.replace(/\/?shopify\.extension\.toml$/, '')
+        : '';
+      const source = `${folderOf ? `${folderOf}/` : ''}src/index.ts`;
+      const privacy = extension.customerPrivacy ?? {};
+      const consent = [
+        ...(privacy.analytics ? ['analytics'] : []),
+        ...(privacy.marketing ? ['marketing'] : []),
+        ...(privacy.preferences ? ['preferences'] : []),
+        ...(privacy.saleOfData && privacy.saleOfData !== 'disabled' ? ['sale'] : []),
+      ];
+      if (consent.length === 0) {
+        consent.push('analytics');
+        attention.push(
+          `Web pixel ${handle} named no [customer_privacy], so it waits for analytics. Set consent to what it really needs.`,
+        );
+      }
+      const keys: string[] = [];
+      for (const field of extension.settingsFields ?? []) {
+        const key = snakeKey(field.key);
+        const type = SETTING_TYPE[field.type];
+        if (!key || key.length < 2 || !type) {
+          skip(
+            `web pixel ${handle} setting ${field.key}`,
+            'No setting of that type.',
+            DOCS.settings,
+          );
+          continue;
+        }
+        keys.push(key);
+        if (!pixelSettings.some((line) => line.includes(`key = ${q(key)}`))) {
+          pixelSettings.push(
+            [
+              '[[settings]]',
+              `key = ${q(key)}`,
+              `label = ${q(field.name.slice(0, 60))}`,
+              ...(field.description ? [`help = ${q(field.description.slice(0, 200))}`] : []),
+              `type = ${q(type)}`,
+            ].join('\n'),
+          );
+        }
+      }
+      pixelLines.push(
+        [
+          '[[web_pixels]]',
+          `handle = ${q(handle)}`,
+          `name = ${q(label.slice(0, 60))}`,
+          `source = ${q(source)}`,
+          `consent = ${tomlArray(consent)}`,
+          `events = ${tomlArray(PIXEL_EVENTS)}`,
+          '# TODO: the hosts your pixel sends to, such as "collect.example.com". Nothing else is reachable.',
+          'connect_hosts = []',
+          ...(keys.length > 0 ? [`settings = ${tomlArray(keys)}`] : []),
+        ].join('\n'),
+      );
+      map(
+        item,
+        `[[web_pixels]] ${handle}`,
+        'It runs in a sealed frame after the shopper agrees. Keep only the events it uses.',
+      );
+      attention.push(
+        `Web pixel ${handle}: point source at its code, import register from @storeware/plugin-sdk/web-pixel ` +
+          'in place of @shopify/web-pixels-extension, and list the hosts it sends to in connect_hosts. ' +
+          'It has no browser or document here, only fetch.',
       );
       continue;
     }
@@ -1077,6 +1242,8 @@ export function importShopify(shopify: unknown, options: ImportOptions = {}): Im
     out.push('', '[billing]', 'mode = "managed"');
     for (const plan of planLines) out.push('', plan);
   }
+  for (const setting of pixelSettings) out.push('', setting);
+  for (const pixel of pixelLines) out.push('', pixel);
 
   return { manifestText: `${out.join('\n')}\n`, slug, mapped, unmapped, attention };
 }

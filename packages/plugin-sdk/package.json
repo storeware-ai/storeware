@@ -1,6 +1,6 @@
 {
   "name": "@storeware/plugin-sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Build plugins for Storeware. Verify webhooks, call the API, stay in scope.",
   "license": "MIT",
   "homepage": "https://storeware.ai/docs",
@@ -21,6 +21,8 @@
     "./proxy": "./src/proxy.ts",
     "./actions": "./src/actions.ts",
     "./rates": "./src/rates.ts",
+    "./search": "./src/search.ts",
+    "./web-pixel": "./src/web-pixel.ts",
     "./hosted": "./src/hosted.ts",
     "./functions": "./src/functions.ts",
     "./components": "./src/components.ts",
@@ -77,6 +79,14 @@
       "./rates": {
         "types": "./dist/rates.d.ts",
         "default": "./dist/rates.js"
+      },
+      "./search": {
+        "types": "./dist/search.d.ts",
+        "default": "./dist/search.js"
+      },
+      "./web-pixel": {
+        "types": "./dist/web-pixel.d.ts",
+        "default": "./dist/web-pixel.js"
       },
       "./hosted": {
         "types": "./dist/hosted.d.ts",

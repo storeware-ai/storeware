@@ -20,6 +20,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./compatibility": "./src/compatibility.ts",
+    "./sheet": "./src/sheet.ts",
     "./schema.snapshot.json": "./schema.snapshot.json"
   },
   "files": [
@@ -41,6 +42,10 @@
         "types": "./dist/compatibility.d.ts",
         "default": "./dist/compatibility.js"
       },
+      "./sheet": {
+        "types": "./dist/sheet.d.ts",
+        "default": "./dist/sheet.js"
+      },
       "./schema.snapshot.json": "./schema.snapshot.json"
     }
   },
@@ -54,6 +59,7 @@
     "snapshot:check": "tsx scripts/snapshot.ts --check"
   },
   "dependencies": {
+    "css-tree": "3.2.1",
     "zod": "4.6.5"
   },
   "devDependencies": {

@@ -10,12 +10,27 @@ import { refreshTokens } from './oauth';
  * private endpoint, third parties could not build the tooling we build.
  */
 
+/** One reason a theme version cannot be published, at its address in the file. */
+export interface ApiProblem {
+  at: string;
+  says: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly type: string,
     message: string,
     readonly requiredScopes?: string[],
+    /**
+     * The structured halves some refusals carry beside the message: every
+     * problem with a theme version on the 422 that refuses to publish it, and
+     * the fields a request body got wrong on a validation failure.
+     */
+    readonly detail: {
+      problems?: ApiProblem[];
+      fields?: Record<string, string[]>;
+    } = {},
   ) {
     super(message);
     this.name = 'ApiError';
@@ -23,7 +38,13 @@ export class ApiError extends Error {
 }
 
 interface ErrorBody {
-  error?: { type?: string; message?: string; requiredScopes?: string[] };
+  error?: {
+    type?: string;
+    message?: string;
+    requiredScopes?: string[];
+    problems?: ApiProblem[];
+    fields?: Record<string, string[]>;
+  };
 }
 
 /** Refresh this long before the hour is up, so a slow command does not straddle it. */
@@ -90,11 +111,17 @@ async function requestBody(
 
   if (!response.ok) {
     const problem = body as ErrorBody | null;
+    const problems = problem?.error?.problems;
+    const fields = problem?.error?.fields;
     throw new ApiError(
       response.status,
       problem?.error?.type ?? 'unknown',
       problem?.error?.message ?? `Request failed with ${response.status}`,
       problem?.error?.requiredScopes,
+      {
+        ...(Array.isArray(problems) ? { problems } : {}),
+        ...(fields ? { fields } : {}),
+      },
     );
   }
 
@@ -576,6 +603,27 @@ export function uploadBundle(
   );
 }
 
+/**
+ * Uploads an app embed's code under its SHA-256, to Storeware's CDN, where a
+ * shop page loads it from. Uploading releases nothing.
+ */
+export function uploadEmbed(
+  credentials: Credentials,
+  slug: string,
+  sha256: string,
+  bytes: Uint8Array,
+): Promise<UploadedBundle> {
+  return request(
+    credentials,
+    `/api/v1/developer/apps/${encodeURIComponent(slug)}/embeds/${sha256}`,
+    {
+      method: 'PUT',
+      headers: { 'content-type': 'text/javascript' },
+      body: new Uint8Array(bytes),
+    },
+  );
+}
+
 export interface RuntimeLogPage {
   logs: ConsoleEntry[];
   /** Where the next page starts, passed back as `after`. Opaque. */
@@ -604,4 +652,201 @@ export async function fetchRuntimeLogs(
   // Read wrapped in `data` like every other route, or bare.
   const page = body.data ?? (body as RuntimeLogPage);
   return { logs: page.logs ?? [], next: page.next ?? null };
+}
+
+/** One version of a theme listing, as its developer sees it. */
+export interface ThemeVersionSummary {
+  id: string;
+  version: number;
+  status: 'draft' | 'published' | 'withdrawn';
+  releaseNote: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+/**
+ * A theme listing, as its developer sees it: drafts and withdrawn versions
+ * included, which the catalogue never shows.
+ */
+export interface ThemeListing {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string | null;
+  description: string | null;
+  authorName: string;
+  homepageUrl: string | null;
+  status: 'draft' | 'published' | 'withdrawn' | 'suspended';
+  /** What one shop pays, once, in minor units; null is free. Absent from older servers. */
+  prices?: ThemePrices | null;
+  suspension: { at: string; reason: string } | null;
+  versions: ThemeVersionSummary[];
+  moderation?: { state: 'pending' | 'visible' | 'hidden'; reasons: string[] };
+}
+
+/** The theme listings this organisation has made. */
+export function listMyThemeListings(credentials: Credentials): Promise<ThemeListing[]> {
+  return request<ThemeListing[]>(credentials, '/api/v1/themes/mine');
+}
+
+export interface NewThemeListing {
+  slug: string;
+  name: string;
+  tagline?: string;
+  description?: string;
+  homepageUrl?: string;
+}
+
+/** A listing with nothing installable in it yet. Needs a developer profile. */
+export function createThemeListing(
+  credentials: Credentials,
+  input: NewThemeListing,
+): Promise<ThemeListing> {
+  return request<ThemeListing>(credentials, '/api/v1/themes', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+/** A theme's price in each currency Storeware bills in, in minor units. */
+export interface ThemePrices {
+  usd: number;
+  gbp: number;
+  eur: number;
+  inr: number;
+}
+
+/** The words on a listing, and its price. Null clears an optional field, or makes it free. */
+export interface ThemeListingEdit {
+  name?: string;
+  tagline?: string | null;
+  description?: string | null;
+  homepageUrl?: string | null;
+  prices?: ThemePrices | null;
+}
+
+export function updateThemeListing(
+  credentials: Credentials,
+  slug: string,
+  input: ThemeListingEdit,
+): Promise<ThemeListing> {
+  return request<ThemeListing>(credentials, `/api/v1/themes/${encodeURIComponent(slug)}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+/** What a theme version holds, as the versions route takes it. */
+export interface ThemeVersionBody {
+  tokens: Record<string, string>;
+  art: Record<string, unknown>;
+  chrome: Record<string, unknown>;
+  layout: Record<string, unknown>;
+  copy: Record<string, unknown>;
+  releaseNote?: string;
+  /** The author's own stylesheet over the design `art.theme` names, as written. */
+  stylesheet?: string;
+}
+
+/** The next version of a listing, as a draft. The server picks its number. */
+export function draftThemeVersion(
+  credentials: Credentials,
+  slug: string,
+  body: ThemeVersionBody,
+): Promise<ThemeVersionSummary> {
+  return request<ThemeVersionSummary>(
+    credentials,
+    `/api/v1/themes/${encodeURIComponent(slug)}/versions`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export interface AttachedThemeAssets {
+  /** How many pictures the version now carries. */
+  carried: number;
+  /** Keys whose declared size was wrong, corrected from the bytes. */
+  remeasured: string[];
+  /** Pictures the server would not read, so the version does not carry them. */
+  assetsDropped: number;
+}
+
+/**
+ * The pictures a draft version carries, replacing any sent before.
+ *
+ * The body is a theme file, because that is what the route reads: the
+ * pictures travel in its `assets` map, keyed `asset:name`, as base64 with
+ * their width and height.
+ */
+export function attachThemeAssets(
+  credentials: Credentials,
+  slug: string,
+  version: number,
+  file: unknown,
+): Promise<AttachedThemeAssets> {
+  return request<AttachedThemeAssets>(
+    credentials,
+    `/api/v1/themes/${encodeURIComponent(slug)}/versions/${version}/assets`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(file),
+    },
+  );
+}
+
+export interface ThemePreviewUpload {
+  /** Base64. */
+  data: string;
+  contentType: string;
+  alt?: string;
+}
+
+/** One screenshot for the catalogue card, added after the ones already there. */
+export function addThemePreview(
+  credentials: Credentials,
+  slug: string,
+  version: number,
+  preview: ThemePreviewUpload,
+): Promise<{ position: number }> {
+  return request<{ position: number }>(
+    credentials,
+    `/api/v1/themes/${encodeURIComponent(slug)}/versions/${version}/previews`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(preview),
+    },
+  );
+}
+
+/** Puts a draft version in the catalogue, or refuses with every problem in it. */
+export function publishThemeVersion(
+  credentials: Credentials,
+  slug: string,
+  version: number,
+): Promise<ThemeVersionSummary> {
+  return request<ThemeVersionSummary>(
+    credentials,
+    `/api/v1/themes/${encodeURIComponent(slug)}/versions/${version}/publish`,
+    { method: 'POST' },
+  );
+}
+
+/** Takes a published version out of the catalogue, for good. Shops keep their copy. */
+export function withdrawThemeVersion(
+  credentials: Credentials,
+  slug: string,
+  version: number,
+): Promise<ThemeVersionSummary> {
+  return request<ThemeVersionSummary>(
+    credentials,
+    `/api/v1/themes/${encodeURIComponent(slug)}/versions/${version}/withdraw`,
+    { method: 'POST' },
+  );
 }

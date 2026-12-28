@@ -87,9 +87,9 @@ export const USAGE = (() => {
   ].join('\n\n')}\n`;
 })();
 
-/** The theme commands alone, for `storeware theme` with nothing after it. */
+/** The theme commands alone, selling ones included, for `storeware theme` with nothing after it. */
 export const THEME_USAGE = `${[
-  "storeware theme, for a shop's look as a file",
+  "storeware theme, for a shop's look as a file, and for themes you sell",
   table(listing(COMMANDS.filter((c) => c.path[0] === 'theme'))).join('\n'),
   `Run ${PROGRAM} help theme <command> for its arguments, flags and examples.`,
 ].join('\n\n')}\n`;

@@ -84,6 +84,12 @@ export const STOREFRONT_BLOCKS = [
   'storefront.product.above_add_to_cart',
   'storefront.cart.summary',
   'storefront.collection.header',
+  /*
+   * Every product card on a page, asked once for the page's cards together
+   * (at most `MAX_PRODUCT_CARDS`), and answered with components only: a badge
+   * and a price note per card (`productCardsAnswerSchema`).
+   */
+  'storefront.product.card',
 ] as const;
 
 export type StorefrontBlock = (typeof STOREFRONT_BLOCKS)[number];
@@ -151,6 +157,9 @@ const redirectUri = httpsUrl.refine((value) => !new URL(value).search && !new UR
  */
 const RESERVED_SLUGS = new Set(['merchant', 'metafields', 'shopify', 'storeware']);
 
+// Pages beside `/developer/[slug]` in the admin, which a route of the same name shadows.
+const DEVELOPER_PAGE_SLUGS = new Set(['asked-for', 'earnings', 'payouts', 'themes']);
+
 // Mirrors the check constraint on public.plugins.slug. Keeping the regex
 // identical means a manifest that parses is a manifest that will insert.
 const slug = z
@@ -161,6 +170,9 @@ const slug = z
   )
   .refine((value) => !RESERVED_SLUGS.has(value), {
     message: 'is a name the platform uses to attribute data it did not get from an app',
+  })
+  .refine((value) => !DEVELOPER_PAGE_SLUGS.has(value), {
+    message: 'is the name of a page in the developer area, so an app there could not be reached',
   });
 
 // Shape only. Whether the scope exists is the server's question.
@@ -371,6 +383,159 @@ const appTool = z.object({
 });
 
 /**
+ * What happened on a shop page, as an app's web pixel is told it.
+ *
+ * Shop browsing only. None of these is an outbox event or in the webhook
+ * catalogue: they are many per visit, they carry no record anybody keeps,
+ * and they reach an app only after the shopper agreed to what its pixel
+ * needs. `checkout_completed` is the one an order also sends, from the
+ * server, with the same `id`.
+ */
+export const WEB_PIXEL_EVENTS = [
+  'page_viewed',
+  'product_viewed',
+  'collection_viewed',
+  'search_submitted',
+  'cart_viewed',
+  'product_added_to_cart',
+  'checkout_started',
+  'checkout_completed',
+  /*
+   * The shopper was shown a variant of an A/B test: `experiment` (its id
+   * code), `variant`, and `app` for a test an app made. An app's test goes
+   * only to that app's pixels.
+   */
+  'experiment_exposed',
+  /*
+   * One of your own blocks, sections or card notes on the shop front was
+   * seen (half of it in view) or pressed. Only your pixels hear your blocks.
+   */
+  'app_block_viewed',
+  'app_block_clicked',
+] as const;
+export type WebPixelEventName = (typeof WEB_PIXEL_EVENTS)[number];
+
+/**
+ * What a shopper is asked about on the shop's cookie banner, in the order the
+ * cookie holds them. Mirrors `CONSENT_CATEGORIES` in core's
+ * `storefront/consent.ts`, held together by a test there.
+ */
+export const PIXEL_CONSENT = ['analytics', 'marketing', 'preferences', 'sale'] as const;
+export type PixelConsent = (typeof PIXEL_CONSENT)[number];
+
+/** The most web pixels one app may have. */
+export const MAX_WEB_PIXELS = 3;
+/** The largest pixel, gzipped, in bytes. A pixel runs on every page of a shop. */
+export const MAX_PIXEL_GZIP_BYTES = 32 * 1024;
+/** The most hosts one pixel may send to from the shopper's browser. */
+export const MAX_CONNECT_HOSTS = 10;
+
+/** A path inside the app's own folder, as `runtime.main` is. */
+const appFile = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine((value) => !value.startsWith('/') && !value.split(/[\\/]/).includes('..'), {
+    message: 'must be a path inside the app, such as src/pixel.ts',
+  });
+
+/**
+ * One web pixel: code that runs on the shop's pages after the shopper agreed,
+ * in a sealed frame of its own, and hears what happened on them.
+ */
+const webPixel = z
+  .object({
+    handle: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{1,31}$/, 'must be lower_snake_case, up to 32 characters'),
+    name: z.string().trim().min(1).max(60),
+    /** The pixel's code, bundled by `storeware app deploy`. */
+    source: appFile,
+    /** The SHA-256 of the bundled pixel. Written by `storeware app deploy`. */
+    sha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, 'is written by `storeware app deploy`; do not edit it')
+      .optional(),
+    /** Every part of the shopper's answer this pixel needs. It runs only when all are yes. */
+    consent: z.array(z.enum(PIXEL_CONSENT)).min(1),
+    events: z.array(z.enum(WEB_PIXEL_EVENTS)).min(1),
+    /** The only hosts the pixel's code may send to from the shopper's browser. */
+    connect_hosts: z.array(egressHost).max(MAX_CONNECT_HOSTS).default([]),
+    /** Keys of `[[settings]]` the pixel is handed. Shown in the page, so never a secret. */
+    settings: z.array(fieldKey).max(10).default([]),
+    /**
+     * `hashed`: a finished checkout sent from the server also carries the
+     * buyer's email and phone as SHA-256 digests. Never in the browser.
+     */
+    customer_data: z.enum(['none', 'hashed']).default('none'),
+    /** Where Storeware also sends the events from its own servers, signed. */
+    server_url: httpsUrl.optional(),
+  })
+  .strict();
+
+export type WebPixel = z.infer<typeof webPixel>;
+
+/**
+ * The shop pages an app embed may run on. A closed list on purpose: each is a
+ * page that shows the shop and holds nothing of one shopper's.
+ *
+ * Never the basket, checkout, the card form at `/cart/pay`, an account, an
+ * order, a return, a quote or a trade page, and there is no name here for any
+ * of them, so no manifest can ask. PCI DSS 4.0 (6.4.3) asks for every script
+ * on a payment page to be listed and justified, and the simplest list is one
+ * that has no app's code on it at all.
+ */
+export const EMBED_PAGES = ['home', 'product', 'collection', 'search', 'page', 'blog'] as const;
+export type EmbedPage = (typeof EMBED_PAGES)[number];
+
+/** The most embeds one app may have. */
+export const MAX_APP_EMBEDS = 3;
+/** The largest embed, gzipped, in bytes. It is loaded on the pages it names. */
+export const MAX_EMBED_GZIP_BYTES = 64 * 1024;
+/** The largest embed as uploaded, in bytes. Kept readable for its reviewer. */
+export const MAX_EMBED_BYTES = 256 * 1024;
+/** The most hosts one embed may name, connect and frame hosts together. */
+export const MAX_EMBED_HOSTS = 10;
+
+/**
+ * One app embed: the app's own script on the shop's pages, with the whole
+ * page in reach. Served from Storeware's CDN under its hash, never from the
+ * app's host, with the hash in the tag so a browser refuses any other bytes.
+ * Every change to its code is read by a person at Storeware and approved by
+ * each merchant again, and a merchant switches each one on for their shop.
+ */
+const appEmbed = z
+  .object({
+    handle: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{1,31}$/, 'must be lower_snake_case, up to 32 characters'),
+    name: z.string().trim().min(1).max(60),
+    description: z.string().trim().max(200).optional(),
+    /** The embed's code, bundled by `storeware app deploy`. */
+    source: appFile,
+    /** The SHA-256 of the bundled embed. Written by `storeware app deploy`. */
+    sha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, 'is written by `storeware app deploy`; do not edit it')
+      .optional(),
+    /**
+     * Every part of the shopper's answer the embed needs before it loads.
+     * Empty for code that keeps nothing on the shopper's device and tells
+     * nobody about them, which its reviewer checks.
+     */
+    consent: z.array(z.enum(PIXEL_CONSENT)).default([]),
+    /** The hosts the embed may call from the page, added to that page's `connect-src`. */
+    connect_hosts: z.array(egressHost).default([]),
+    /** The hosts the embed may frame, added to that page's `frame-src`. */
+    frame_hosts: z.array(egressHost).default([]),
+    /** Which of `EMBED_PAGES` it runs on. */
+    pages: z.array(z.enum(EMBED_PAGES)).min(1),
+  })
+  .strict();
+
+export type AppEmbed = z.infer<typeof appEmbed>;
+
+/**
  * The manifest's shape. Exported for `manifest-schema.ts`, which publishes it
  * as JSON Schema; everything else parses through `parseManifest`.
  */
@@ -473,6 +638,11 @@ export const manifestSchema = z
           )
           .max(10)
           .optional(),
+        /**
+         * The app's own scripts on the shop's pages. See `appEmbed`. Off on
+         * every shop until its merchant switches each one on.
+         */
+        embeds: z.array(appEmbed).max(MAX_APP_EMBEDS).optional(),
       })
       .optional(),
     /**
@@ -505,6 +675,41 @@ export const manifestSchema = z
     checkout: z
       .object({
         delivery_rates: z.object({ url: httpsUrl }).strict().optional(),
+      })
+      .strict()
+      .optional(),
+    /**
+     * Search on the shop front. `url` is asked what a shopper searched for on
+     * `/search`, and `suggest_url` what they are typing in the search box.
+     * You answer with product ids, and Storeware fills in each product's
+     * price, stock and picture itself. If you are slow or fail, the shop's
+     * own search answers. The merchant chooses whether you answer at all.
+     */
+    search: z
+      .object({
+        url: httpsUrl,
+        suggest_url: httpsUrl.optional(),
+      })
+      .strict()
+      .optional(),
+    /**
+     * A/B tests on the shop front, made and run through
+     * `/api/v1/app/experiments`. `surfaces` says what your tests may change:
+     * `render` (a band's settings, a landing page's composition, or a value
+     * only your blocks are handed), `redirect` (half of a page's shoppers sent
+     * to another page on the shop) and `functions` (a value only your checkout
+     * functions are handed). `prices = true` if a variant may change what a
+     * shopper is charged; such a test waits for the merchant to confirm the EU
+     * price rules. The merchant is told you test their shop, and can pause or
+     * end any of your tests.
+     */
+    experiments: z
+      .object({
+        surfaces: z
+          .array(z.enum(['render', 'redirect', 'functions']))
+          .min(1)
+          .max(3),
+        prices: z.boolean().default(false),
       })
       .strict()
       .optional(),
@@ -693,6 +898,11 @@ export const manifestSchema = z
      * things; one that does runs only after that person has said the assistant
      * may change things for this question, and never in a background run.
      */
+    /**
+     * Web pixels: code of the app's that runs on the shop front's pages, in a
+     * sandboxed frame, after the shopper agreed. See `WEB_PIXEL_EVENTS`.
+     */
+    web_pixels: z.array(webPixel).max(MAX_WEB_PIXELS).optional(),
     assistant: z
       .object({
         tools: z
@@ -905,8 +1115,29 @@ export function parseManifest(source: string): PluginManifest {
     );
   }
 
+  // A search answer names products by id, which an app only has by reading them.
+  if (manifest.search && !declared.has('products:read')) {
+    problems.push('search: needs products:read, which oauth.scopes does not request');
+  }
+
+  // A product card is drawn by the shop from components, never from HTML.
+  for (const entry of manifest.extensions?.storefront ?? []) {
+    if (entry.block === 'storefront.product.card' && entry.format !== 'components') {
+      problems.push(
+        'extensions.storefront: storefront.product.card answers with components only, so set format = "components"',
+      );
+    }
+  }
+
+  // Tests are made through the API, which asks for the scope.
+  if (manifest.experiments && !declared.has('experiments:write')) {
+    problems.push('experiments: needs experiments:write, which oauth.scopes does not request');
+  }
+
   problems.push(...hostingProblems(manifest));
   problems.push(...functionProblems(manifest));
+  problems.push(...pixelProblems(manifest));
+  problems.push(...embedProblems(manifest));
 
   if (problems.length > 0) {
     throw new ManifestError(
@@ -940,6 +1171,9 @@ export function manifestUrls(manifest: PluginManifest): string[] {
     ...(manifest.app_proxy ? [manifest.app_proxy.url] : []),
     ...(manifest.automations?.actions ?? []).map((a) => a.url),
     ...(manifest.checkout?.delivery_rates ? [manifest.checkout.delivery_rates.url] : []),
+    ...(manifest.search ? [manifest.search.url] : []),
+    ...(manifest.search?.suggest_url ? [manifest.search.suggest_url] : []),
+    ...(manifest.web_pixels ?? []).flatMap((p) => (p.server_url ? [p.server_url] : [])),
   ];
 }
 
@@ -972,6 +1206,108 @@ function functionProblems(manifest: PluginManifest): string[] {
     }
     if (new Set(fn.metafields).size !== fn.metafields.length) {
       problems.push(`functions.${fn.handle}: names a field twice`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * The rules for web pixels: one handle once, no host of another hosted app, settings the app declares and that are not secret, and hashed
+ * customer data only with marketing consent and a server to send it to.
+ */
+function pixelProblems(manifest: PluginManifest): string[] {
+  const pixels = manifest.web_pixels ?? [];
+  if (pixels.length === 0) return [];
+  const problems: string[] = [];
+  const handles = pixels.map((pixel) => pixel.handle);
+  if (new Set(handles).size !== handles.length) problems.push('web_pixels: two share a handle');
+  const fields = new Map((manifest.settings ?? []).map((field) => [field.key, field]));
+  for (const pixel of pixels) {
+    const at = `web_pixels.${pixel.handle}`;
+    if (new Set(pixel.connect_hosts).size !== pixel.connect_hosts.length) {
+      problems.push(`${at}.connect_hosts: lists a host twice`);
+    }
+    const own = new URL(hostedAppOrigin(manifest.app.slug)).hostname;
+    for (const host of pixel.connect_hosts) {
+      if (host !== HOSTED_APPS_DOMAIN && !host.endsWith(`.${HOSTED_APPS_DOMAIN}`)) continue;
+      // Its own app's address, when Storeware hosts it, and no other app's.
+      if (host === own && manifest.runtime) continue;
+      problems.push(
+        host === own
+          ? `${at}.connect_hosts.${host}: an address on ${HOSTED_APPS_DOMAIN} needs [runtime]`
+          : `${at}.connect_hosts.${host}: a pixel may not send to another hosted app`,
+      );
+    }
+    for (const key of pixel.settings) {
+      const field = fields.get(key);
+      if (!field) problems.push(`${at}.settings: ${key} is not one of this app’s [[settings]]`);
+      else if (field.type === 'secret') {
+        problems.push(`${at}.settings: ${key} is a secret, and a pixel’s settings are in the page`);
+      }
+    }
+    if (new Set(pixel.settings).size !== pixel.settings.length) {
+      problems.push(`${at}.settings: names a setting twice`);
+    }
+    if (new Set(pixel.events).size !== pixel.events.length) {
+      problems.push(`${at}.events: names an event twice`);
+    }
+    if (new Set(pixel.consent).size !== pixel.consent.length) {
+      problems.push(`${at}.consent: names a part twice`);
+    }
+    if (pixel.customer_data === 'hashed') {
+      if (!pixel.consent.includes('marketing')) {
+        problems.push(`${at}.customer_data: hashed customer data needs "marketing" in consent`);
+      }
+      if (!pixel.server_url) {
+        problems.push(
+          `${at}.customer_data: hashed customer data is sent from the server, so it needs server_url`,
+        );
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * The rules for app embeds: one handle once, each host once and ten at most,
+ * no host of another hosted app, and each page and consent part named once.
+ */
+function embedProblems(manifest: PluginManifest): string[] {
+  const embeds = manifest.extensions?.embeds ?? [];
+  if (embeds.length === 0) return [];
+  const problems: string[] = [];
+  const handles = embeds.map((embed) => embed.handle);
+  if (new Set(handles).size !== handles.length) {
+    problems.push('extensions.embeds: two share a handle');
+  }
+  const own = new URL(hostedAppOrigin(manifest.app.slug)).hostname;
+  for (const embed of embeds) {
+    const at = `extensions.embeds.${embed.handle}`;
+    for (const [key, hosts] of [
+      ['connect_hosts', embed.connect_hosts],
+      ['frame_hosts', embed.frame_hosts],
+    ] as const) {
+      if (new Set(hosts).size !== hosts.length) problems.push(`${at}.${key}: lists a host twice`);
+      for (const host of hosts) {
+        if (host !== HOSTED_APPS_DOMAIN && !host.endsWith(`.${HOSTED_APPS_DOMAIN}`)) continue;
+        if (host === own && manifest.runtime) continue;
+        problems.push(
+          host === own
+            ? `${at}.${key}.${host}: an address on ${HOSTED_APPS_DOMAIN} needs [runtime]`
+            : `${at}.${key}.${host}: an embed may not reach another hosted app`,
+        );
+      }
+    }
+    if (embed.connect_hosts.length + embed.frame_hosts.length > MAX_EMBED_HOSTS) {
+      problems.push(
+        `${at}: names ${embed.connect_hosts.length + embed.frame_hosts.length} hosts, and an embed may name at most ${MAX_EMBED_HOSTS}`,
+      );
+    }
+    if (new Set(embed.pages).size !== embed.pages.length) {
+      problems.push(`${at}.pages: names a page twice`);
+    }
+    if (new Set(embed.consent).size !== embed.consent.length) {
+      problems.push(`${at}.consent: names a part twice`);
     }
   }
   return problems;
@@ -1072,6 +1408,10 @@ export const WITHHELD_FROM_APPS: readonly string[] = [
   'developer:read',
   'developer:write',
   'earnings:read',
+  // An agency's clients and its requests to them. An app holding these could
+  // ask a merchant for access in the agency's name.
+  'partners:read',
+  'partners:write',
 ];
 
 /**

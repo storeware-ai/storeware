@@ -4,8 +4,14 @@
 
 import { operations, type OperationId } from './operations';
 import type {
+  AddCheckoutItemBody,
+  AddCheckoutItemResponse,
+  AddCompanyBuyerBody,
+  AddCompanyBuyerResponse,
   AddCustomerAddressBody,
   AddCustomerAddressResponse,
+  AddMenuItemBody,
+  AddMenuItemResponse,
   AddOptionValueBody,
   AddOptionValueResponse,
   AddOrderChangeActionBody,
@@ -18,98 +24,239 @@ import type {
   AddProductOptionResponse,
   AddProductsToCollectionBody,
   AddProductsToCollectionResponse,
+  AddRelationshipBody,
+  AddRelationshipResponse,
+  AddSellingPlanBody,
+  AddSellingPlanGroupProductsBody,
+  AddSellingPlanGroupProductsResponse,
+  AddSellingPlanResponse,
   AddVariantMediaBody,
+  ApplyMenuDraftBody,
+  ApplyMenuDraftResponse,
+  ArchiveCompanyResponse,
   ArchiveCustomerResponse,
+  ArchiveOrderResponse,
+  ArchivePriceListResponse,
+  ArchiveSellingPlanGroupResponse,
+  ArchiveSellingPlanResponse,
   AttachVariantDigitalAssetBody,
   AttachVariantDigitalAssetResponse,
+  BacktestAutomationResponse,
   BuyShippingLabelBody,
   BuyShippingLabelResponse,
   CancelAppSubscriptionResponse,
+  CancelCheckoutSessionResponse,
   CancelOrderBody,
   CancelOrderResponse,
+  CancelPurchaseOrderResponse,
+  CancelStockTransferResponse,
+  CancelSubscriptionBody,
+  CancelSubscriptionResponse,
+  ChangeAppExperimentResponse,
   ChangeInventoryBody,
   ChangeInventoryResponse,
   ChangeOrderTagsBody,
   ChangeOrderTagsResponse,
   ChangeProductPricesBody,
   ChangeProductPricesResponse,
+  ChooseReturnReplacementBody,
+  ChooseReturnReplacementResponse,
+  CompleteCheckoutSessionResponse,
   CorrectFulfillmentTrackingBody,
   CorrectFulfillmentTrackingResponse,
+  CountTaxClassRatesResponse,
+  CreateAppExperimentBody,
+  CreateAppExperimentResponse,
+  CreateArticleBody,
+  CreateArticleResponse,
+  CreateAutomationBody,
+  CreateAutomationResponse,
+  CreateBlogBody,
+  CreateBlogResponse,
+  CreateCheckoutSessionBody,
+  CreateCheckoutSessionResponse,
   CreateCollectionBody,
   CreateCollectionResponse,
+  CreateCompanyBody,
+  CreateCompanyResponse,
   CreateCustomerBody,
   CreateCustomerResponse,
+  CreateDiscountBody,
+  CreateDiscountResponse,
   CreateFulfillmentBody,
   CreateFulfillmentResponse,
   CreateListingBody,
   CreateListingResponse,
   CreateLocationBody,
   CreateLocationResponse,
+  CreateMarketBody,
+  CreateMarketResponse,
+  CreateMenuBody,
+  CreateMenuResponse,
+  CreatePageBody,
+  CreatePageResponse,
+  CreatePageVariantBody,
+  CreatePageVariantResponse,
+  CreatePriceListBody,
+  CreatePriceListResponse,
   CreateProductBody,
   CreateProductResponse,
+  CreatePurchaseOrderBody,
+  CreatePurchaseOrderResponse,
+  CreateQuoteBody,
+  CreateQuoteResponse,
   CreateReturnReasonBody,
   CreateReturnReasonResponse,
+  CreateSellingPlanGroupBody,
+  CreateSellingPlanGroupResponse,
   CreateShippingClassBody,
   CreateShippingClassResponse,
+  CreateShippingPackageBody,
+  CreateShippingPackageResponse,
+  CreateShippingRateBody,
+  CreateShippingRateResponse,
+  CreateShippingZoneBody,
+  CreateShippingZoneResponse,
+  CreateStockTransferBody,
+  CreateStockTransferResponse,
+  CreateTaxClassBody,
+  CreateTaxClassResponse,
+  CreateVendorBody,
+  CreateVendorResponse,
   CreditAppShopBody,
   CreditAppShopResponse,
   DecideOrderApprovalBody,
   DecideOrderApprovalResponse,
   DecideOrderChangeBody,
   DecideOrderChangeResponse,
+  DecideReturnBody,
+  DecideReturnResponse,
+  DecideTermsOfferBody,
+  DecideTermsOfferResponse,
+  DeleteBlogQuery,
   DeleteCollectionResponse,
+  DeleteMarketResponse,
   DeleteMetafieldDefinitionQuery,
   DeleteMetafieldDefinitionResponse,
+  DeleteRedirectResponse,
+  DeleteSearchSynonymResponse,
   DeleteShippingClassResponse,
+  DeleteTaxClassResponse,
+  DismissRelationshipResponse,
   DuplicateProductResponse,
+  EndDiscountResponse,
   FireAppTriggerBody,
   FireAppTriggerResponse,
   ForgetCustomerMemoryBody,
   ForgetCustomerMemoryResponse,
   GetAppBillingResponse,
+  GetAppExperimentResponse,
+  GetAppExperimentResultsResponse,
   GetAppSettingsResponse,
+  GetArticleResponse,
+  GetAutomationResponse,
+  GetAutomationResultsResponse,
   GetAutomationVocabularyResponse,
+  GetBlogResponse,
+  GetCheckoutSessionResponse,
   GetCollectionResponse,
+  GetCompanyResponse,
   GetCustomerMemoryResponse,
   GetCustomerResponse,
   GetCustomerStoreCreditQuery,
   GetCustomerStoreCreditResponse,
+  GetDiscountResponse,
+  GetGiftCardResponse,
   GetInventoryResponse,
+  GetLatestAutomationBacktestResponse,
+  GetMenuDraftsResponse,
+  GetMenuResponse,
+  GetMerchandisingExperimentResponse,
+  GetMerchandisingPerformanceQuery,
+  GetMerchandisingPerformanceResponse,
+  GetMerchandisingResponse,
   GetMetafieldDefinitionResponse,
   GetOrderChangeResponse,
   GetOrderQuery,
   GetOrderResponse,
+  GetPageResponse,
   GetPayoutSummaryResponse,
+  GetPriceListResponse,
   GetProductFiguresResponse,
   GetProductResponse,
   GetProductSalesResponse,
   GetPublicAppQuery,
   GetPublicAppResponse,
+  GetPublicPartnerResponse,
+  GetPublicThemeResponse,
+  GetPurchaseOrderResponse,
+  GetReturnReplacementResponse,
+  GetReturnResponse,
+  GetSearchEngineSettingsResponse,
+  GetSellingPlanGroupResponse,
   GetShippingLabelStartResponse,
+  GetStockTransferResponse,
+  GetSubscriptionHealthQuery,
+  GetSubscriptionHealthResponse,
+  GetSubscriptionResponse,
+  GetTermsMandateResponse,
+  GetTermsOfferResponse,
   GetVariantExtrasResponse,
   GetVariantStockResponse,
+  GetVendorResponse,
   HoldOrderBody,
   HoldOrderResponse,
+  ImportSupplierProductBody,
+  ImportSupplierProductResponse,
+  InstallAutomationRecipeBody,
+  InstallAutomationRecipeResponse,
   IssueCustomerStoreCreditBody,
   IssueCustomerStoreCreditResponse,
+  IssueGiftCardBody,
+  IssueGiftCardResponse,
+  ListAppExperimentsResponse,
+  ListArticleRevisionsResponse,
+  ListArticleTranslationsResponse,
+  ListArticlesQuery,
+  ListArticlesResponse,
+  ListAutomationRecipesResponse,
+  ListAutomationRunsQuery,
+  ListAutomationRunsResponse,
+  ListAutomationsResponse,
+  ListBlogsQuery,
+  ListBlogsResponse,
   ListCollectionMetafieldsResponse,
   ListCollectionProductsQuery,
   ListCollectionProductsResponse,
   ListCollectionTranslationsResponse,
   ListCollectionsQuery,
   ListCollectionsResponse,
+  ListCompaniesQuery,
+  ListCompaniesResponse,
+  ListCompanyBuyersResponse,
   ListCustomerAddressesResponse,
   ListCustomerCompaniesResponse,
   ListCustomerFacetsResponse,
   ListCustomerMetafieldsResponse,
   ListCustomersQuery,
   ListCustomersResponse,
+  ListDiscountRulesResponse,
+  ListDiscountsQuery,
+  ListDiscountsResponse,
   ListFulfillmentsResponse,
+  ListGiftCardsQuery,
+  ListGiftCardsResponse,
+  ListHeldOrderAdviceQuery,
+  ListHeldOrderAdviceResponse,
   ListIncomingStockQuery,
   ListIncomingStockResponse,
   ListListingsQuery,
   ListListingsResponse,
   ListLocationsResponse,
+  ListMarketsResponse,
+  ListMediaResponse,
+  ListMenuTranslationsResponse,
+  ListMenusResponse,
   ListMetafieldDefinitionsQuery,
   ListMetafieldDefinitionsResponse,
   ListOrderChangesResponse,
@@ -121,8 +268,17 @@ import type {
   ListOrderReturnsResponse,
   ListOrdersQuery,
   ListOrdersResponse,
+  ListPageRevisionsResponse,
+  ListPageTranslationsResponse,
+  ListPageVariantsResponse,
+  ListPagesQuery,
+  ListPagesResponse,
   ListPendingPaymentAuthenticationsQuery,
   ListPendingPaymentAuthenticationsResponse,
+  ListPriceListPricesQuery,
+  ListPriceListPricesResponse,
+  ListPriceListsQuery,
+  ListPriceListsResponse,
   ListProductMediaResponse,
   ListProductMetafieldsResponse,
   ListProductTranslationsResponse,
@@ -134,27 +290,84 @@ import type {
   ListPublicAppRatingsResponse,
   ListPublicAppsQuery,
   ListPublicAppsResponse,
+  ListPublicPartnerRatingsQuery,
+  ListPublicPartnerRatingsResponse,
+  ListPublicPartnersQuery,
+  ListPublicPartnersResponse,
+  ListPublicThemeDesignsResponse,
+  ListPublicThemeRatingsQuery,
+  ListPublicThemeRatingsResponse,
+  ListPublicThemesQuery,
+  ListPublicThemesResponse,
+  ListPurchaseOrdersQuery,
+  ListPurchaseOrdersResponse,
+  ListQuotesQuery,
+  ListQuotesResponse,
+  ListRedirectsQuery,
+  ListRedirectsResponse,
+  ListRelationshipsQuery,
+  ListRelationshipsResponse,
+  ListReturnReasonsQuery,
+  ListReturnReasonsResponse,
+  ListReturnsQuery,
+  ListReturnsResponse,
+  ListSearchSynonymsResponse,
+  ListSellingPlanGroupProductsQuery,
+  ListSellingPlanGroupProductsResponse,
+  ListSellingPlanGroupsQuery,
+  ListSellingPlanGroupsResponse,
   ListShippingClassesResponse,
   ListShippingLabelsResponse,
+  ListShippingPackagesResponse,
+  ListShippingZonesResponse,
+  ListShopDiscountRulesResponse,
   ListStockMovementsQuery,
   ListStockMovementsResponse,
   ListStockQuery,
   ListStockResponse,
+  ListStockTransfersQuery,
+  ListStockTransfersResponse,
   ListStoreMetafieldsResponse,
+  ListSubscriptionBillingAttemptsResponse,
+  ListSubscriptionsQuery,
+  ListSubscriptionsResponse,
+  ListSupplierConnectionsResponse,
+  ListTaxClassesResponse,
+  ListTaxRatesResponse,
+  ListTermsOffersQuery,
+  ListTermsOffersResponse,
   ListVariantDigitalAssetsResponse,
   ListVariantMediaResponse,
   ListVariantMetafieldsResponse,
   ListVariantPriceHistoryQuery,
   ListVariantPriceHistoryResponse,
+  ListVendorsQuery,
+  ListVendorsResponse,
   MakeCustomerAddressDefaultResponse,
+  MarkPurchaseOrderOrderedResponse,
   OpenOrderChangeBody,
   OpenOrderChangeResponse,
+  PauseAutomationResponse,
+  PauseSubscriptionBody,
+  PauseSubscriptionResponse,
+  PlaceReturnReplacementBody,
+  PlaceReturnReplacementResponse,
   PreviewOrderDetailsBody,
   PreviewOrderDetailsResponse,
+  PutAppProductRatingBody,
+  PutAppProductRatingResponse,
   QuoteShippingLabelBody,
   QuoteShippingLabelResponse,
+  ReceivePurchaseOrderBody,
+  ReceivePurchaseOrderResponse,
+  ReceiveReturnBody,
+  ReceiveReturnResponse,
+  ReceiveStockTransferBody,
+  ReceiveStockTransferResponse,
   RecordAppUsageBody,
   RecordAppUsageResponse,
+  RecordMediaBody,
+  RecordMediaResponse,
   RecordOrderPaymentBody,
   RecordOrderPaymentResponse,
   RecordTrackingEventBody,
@@ -162,43 +375,110 @@ import type {
   RefundOrderBody,
   RefundOrderResponse,
   ReleaseOrderHoldResponse,
+  RemoveCheckoutItemResponse,
+  RemoveCompanyBuyerResponse,
   RemoveCustomerAddressResponse,
   RemoveOptionValueResponse,
   RemoveOrderChangeActionResponse,
   RemoveProductFromCollectionResponse,
+  RemoveSellingPlanGroupProductResponse,
   RemoveVariantMediaQuery,
   RenameOptionBody,
   RenameOptionResponse,
   RenameOptionValueBody,
   RenameOptionValueResponse,
+  RenameTaxClassBody,
+  RenameTaxClassResponse,
   RenewPaymentAuthenticationLinkResponse,
+  ReorderMenuBody,
   ReorderProductMediaBody,
+  ReplaceTaxRatesBody,
+  ReplaceTaxRatesResponse,
   RequestAppPurchaseBody,
   RequestAppPurchaseResponse,
   RequestAppSubscriptionBody,
   RequestAppSubscriptionResponse,
+  RequestDigitalAssetUploadBody,
+  RequestDigitalAssetUploadResponse,
+  RequestMediaUploadBody,
+  RequestMediaUploadResponse,
   RequestReturnBody,
   RequestReturnResponse,
+  RescheduleSubscriptionBody,
+  RescheduleSubscriptionResponse,
+  ResolveReturnBody,
+  ResolveReturnResponse,
+  RestoreDiscountBody,
+  RestoreDiscountResponse,
+  RestoreMenuResponse,
+  RestorePageResponse,
+  RestoreProductToCollectionBody,
+  RestoreProductToCollectionResponse,
+  RestoreRelationshipResponse,
   ResumeShippingLabelResponse,
+  ResumeSubscriptionResponse,
   RevertVariantPriceBody,
+  SaveAutomationDraftBody,
+  SaveAutomationDraftResponse,
   SearchAsAiShopperBody,
   SearchAsAiShopperResponse,
+  SearchCatalogueBody,
+  SearchCatalogueResponse,
+  SearchSupplierCatalogueQuery,
+  SearchSupplierCatalogueResponse,
+  SendOrReviseQuoteBody,
+  SendOrReviseQuoteResponse,
+  SendStockTransferResponse,
+  SetArticleTranslationsBody,
+  SetArticleTranslationsResponse,
+  SetCheckoutItemQuantityBody,
+  SetCheckoutItemQuantityResponse,
   SetCollectionMetafieldsBody,
   SetCollectionMetafieldsResponse,
   SetCollectionTranslationsBody,
   SetCollectionTranslationsResponse,
+  SetCompanyPriceListBody,
+  SetCompanyPriceListResponse,
   SetCustomerMetafieldsBody,
   SetCustomerMetafieldsResponse,
+  SetDiscountRulesBody,
+  SetDiscountRulesResponse,
+  SetGiftCardEnabledBody,
+  SetGiftCardEnabledResponse,
+  SetMenuTranslationsBody,
+  SetMenuTranslationsResponse,
+  SetMerchandisingExperimentBody,
+  SetMerchandisingExperimentResponse,
   SetOrderDownloadAllowanceBody,
   SetOrderDownloadAllowanceResponse,
   SetOrderMetafieldsBody,
   SetOrderMetafieldsResponse,
+  SetPageTranslationsBody,
+  SetPageTranslationsResponse,
+  SetPriceListPricesBody,
+  SetPriceListPricesResponse,
   SetProductMetafieldsBody,
   SetProductMetafieldsResponse,
   SetProductTranslationsBody,
   SetProductTranslationsResponse,
+  SetProductsStatusBody,
+  SetProductsStatusResponse,
+  SetQuoteLineDiscountBody,
+  SetQuoteLineDiscountResponse,
+  SetRedirectBody,
+  SetRedirectResponse,
+  SetSearchSynonymBody,
+  SetSearchSynonymResponse,
+  SetSellingPlanGroupProductsBody,
+  SetSellingPlanGroupProductsResponse,
+  SetShipFromAddressBody,
+  SetShipFromAddressResponse,
   SetStoreMetafieldsBody,
   SetStoreMetafieldsResponse,
+  SetSubscriptionLinesBody,
+  SetSubscriptionLinesResponse,
+  SetSubscriptionPaymentMethodBody,
+  SetSubscriptionPaymentMethodResponse,
   SetVariantBackorderBody,
   SetVariantCostBody,
   SetVariantMetafieldsBody,
@@ -206,25 +486,76 @@ import type {
   SetVariantPriceBody,
   SettleListingsBody,
   SettleListingsResponse,
+  SkipSubscriptionDeliveryResponse,
   UnarchiveCustomerResponse,
+  UnarchiveOrderResponse,
+  UndoMenuDraftResponse,
+  UndoProductsStatusBody,
+  UndoProductsStatusResponse,
+  UpdateAppExperimentBody,
+  UpdateAppExperimentResponse,
+  UpdateArticleBody,
+  UpdateArticleResponse,
+  UpdateBlogBody,
+  UpdateBlogResponse,
+  UpdateCheckoutSessionBody,
+  UpdateCheckoutSessionResponse,
   UpdateCollectionBody,
   UpdateCollectionResponse,
+  UpdateCompanyBody,
+  UpdateCompanyResponse,
   UpdateCustomerAddressBody,
   UpdateCustomerAddressResponse,
   UpdateCustomerBody,
   UpdateCustomerResponse,
+  UpdateDiscountBody,
+  UpdateDiscountResponse,
   UpdateLocationBody,
   UpdateLocationResponse,
+  UpdateMediaBody,
+  UpdateMediaResponse,
+  UpdateMenuBody,
+  UpdateMenuItemBody,
+  UpdateMenuItemResponse,
+  UpdateMenuResponse,
+  UpdateMerchandisingBody,
+  UpdateMerchandisingResponse,
   UpdateMetafieldDefinitionBody,
   UpdateMetafieldDefinitionResponse,
   UpdateOrderDetailsBody,
   UpdateOrderDetailsResponse,
+  UpdatePageBody,
+  UpdatePageResponse,
+  UpdatePageVariantBody,
+  UpdatePageVariantResponse,
+  UpdatePriceListBody,
+  UpdatePriceListResponse,
   UpdateProductBody,
   UpdateProductResponse,
+  UpdatePurchaseOrderBody,
+  UpdatePurchaseOrderResponse,
+  UpdateReturnReasonBody,
+  UpdateReturnReasonResponse,
+  UpdateSearchEngineSettingsBody,
+  UpdateSearchEngineSettingsResponse,
+  UpdateSellingPlanBody,
+  UpdateSellingPlanGroupBody,
+  UpdateSellingPlanGroupResponse,
+  UpdateSellingPlanResponse,
   UpdateShippingClassBody,
   UpdateShippingClassResponse,
+  UpdateShippingPackageBody,
+  UpdateShippingPackageResponse,
+  UpdateShippingRateBody,
+  UpdateShippingRateResponse,
+  UpdateShippingZoneBody,
+  UpdateShippingZoneResponse,
+  UpdateStockTransferBody,
+  UpdateStockTransferResponse,
   UpdateVariantBody,
   UpdateVariantResponse,
+  UpdateVendorBody,
+  UpdateVendorResponse,
   UploadAppAssetBody,
   UploadAppAssetResponse,
   VoidFulfillmentResponse,
@@ -351,6 +682,36 @@ export interface ApiClient {
     storeId: string;
     productId: string;
   }): Promise<DuplicateProductResponse>;
+
+  /**
+   * Change the status of several products.
+   *
+   * Makes up to 250 products live (`active`), takes them down (`draft`) or archives
+   * them. The answer names every product it changed with what each was before; one
+   * already in that state, or not in this shop, is not in `changed`. Hand `changed`
+   * to `undoProductsStatus` as it is to put them back.
+   *
+   * `POST /api/v1/stores/{storeId}/products/status`, with `products:write`.
+   */
+  setProductsStatus(input: {
+    storeId: string;
+    body: SetProductsStatusBody;
+  }): Promise<SetProductsStatusResponse>;
+
+  /**
+   * Put back a status change.
+   *
+   * Puts back what `setProductsStatus` changed, given its `changed` list. A product
+   * is put back only while it is still as the change left it (its `updatedAt`
+   * unchanged). One changed since, by anybody, is left as it is and named in
+   * `refused`.
+   *
+   * `POST /api/v1/stores/{storeId}/products/status/undo`, with `products:write`.
+   */
+  undoProductsStatus(input: {
+    storeId: string;
+    body: UndoProductsStatusBody;
+  }): Promise<UndoProductsStatusResponse>;
 
   /**
    * List a product’s images.
@@ -912,6 +1273,10 @@ export interface ApiClient {
   /**
    * Remove a product from a collection.
    *
+   * Takes the product out of a manual collection. The product itself is untouched.
+   * `position` is where it stood, or null when it was not in; hand it to
+   * `restoreProductToCollection` to put it back there.
+   *
    * `DELETE
    * /api/v1/stores/{storeId}/collections/{collectionId}/products/{productId}`, with
    * `products:write`.
@@ -921,6 +1286,25 @@ export interface ApiClient {
     collectionId: string;
     productId: string;
   }): Promise<RemoveProductFromCollectionResponse>;
+
+  /**
+   * Put a product back in a collection.
+   *
+   * Undo for removing a product: puts it back in the manual collection at
+   * `position`, where the removal said it stood. Refused with `changed_since` when
+   * it is already back in, because somebody put it there since and it is left where
+   * they put it.
+   *
+   * `POST
+   * /api/v1/stores/{storeId}/collections/{collectionId}/products/{productId}/restore`,
+   * with `products:write`.
+   */
+  restoreProductToCollection(input: {
+    storeId: string;
+    collectionId: string;
+    productId: string;
+    body: RestoreProductToCollectionBody;
+  }): Promise<RestoreProductToCollectionResponse>;
 
   /**
    * List a collection’s metafields.
@@ -1082,8 +1466,11 @@ export interface ApiClient {
   /**
    * Update a location.
    *
-   * Renames it, or makes it the default, which moves where every later order takes
-   * its stock from. The default cannot be turned off, only moved.
+   * Renames it, makes it the default (which moves where every later order takes its
+   * stock from, and cannot be turned off, only moved), or sets whether customers can
+   * collect orders here, with the instructions, opening hours and how long an order
+   * takes to be ready. Collection needs one of the shop’s own locations with an
+   * address.
    *
    * `PATCH /api/v1/stores/{storeId}/locations/{locationId}`, with `products:write`.
    */
@@ -1092,6 +1479,1160 @@ export interface ApiClient {
     locationId: string;
     body: UpdateLocationBody;
   }): Promise<UpdateLocationResponse>;
+
+  /**
+   * List the image library.
+   *
+   * Every image the shop holds, whether or not it is on a product, in no set order
+   * and on one page.
+   *
+   * `GET /api/v1/stores/{storeId}/media`, with `products:read`.
+   */
+  listMedia(input: { storeId: string }): Promise<ListMediaResponse>;
+
+  /**
+   * Record an uploaded image.
+   *
+   * The second step: adds an image you have uploaded to the shop’s library, by the
+   * `storagePath` the first step gave you. A path that is not this shop’s is refused
+   * with `invalid_storage_path`, and one past the plan’s cap on images, where it has
+   * one, with 402 `plan_limit_reached`. Put it on a product with `addProductMedia`.
+   *
+   * `POST /api/v1/stores/{storeId}/media`, with `products:write`.
+   */
+  recordMedia(input: { storeId: string; body: RecordMediaBody }): Promise<RecordMediaResponse>;
+
+  /**
+   * Get an address to upload an image to.
+   *
+   * The first of two steps: files never pass through this API. Answers a signed
+   * address for one image; PUT the bytes there with the `Content-Type` you named,
+   * then record it with `POST /media`. JPEG, PNG, WebP, AVIF or GIF up to 25 MB. SVG
+   * is refused.
+   *
+   * `POST /api/v1/stores/{storeId}/media/upload-url`, with `products:write`.
+   */
+  requestMediaUpload(input: {
+    storeId: string;
+    body: RequestMediaUploadBody;
+  }): Promise<RequestMediaUploadResponse>;
+
+  /**
+   * Describe an image.
+   *
+   * Sets an image’s alt text, the words a screen reader says for it. Null marks it
+   * as only decoration. Answers the image without its `url`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/media/{mediaId}`, with `products:write`.
+   */
+  updateMedia(input: {
+    storeId: string;
+    mediaId: string;
+    body: UpdateMediaBody;
+  }): Promise<UpdateMediaResponse>;
+
+  /**
+   * Delete an image.
+   *
+   * Takes an image off every product and variant it was on and deletes the file. It
+   * cannot be brought back.
+   *
+   * `DELETE /api/v1/stores/{storeId}/media/{mediaId}`, with `products:write`.
+   */
+  deleteMedia(input: { storeId: string; mediaId: string }): Promise<void>;
+
+  /**
+   * Get an address to upload a file to sell.
+   *
+   * Answers a signed address in private storage for a file buyers download, of any
+   * type, up to 500 MB. PUT the bytes there, then attach it to a variant with
+   * `attachVariantDigitalAsset`. Nothing can read the file without a signed link.
+   *
+   * `POST /api/v1/stores/{storeId}/digital-assets/upload-url`, with
+   * `products:write`.
+   */
+  requestDigitalAssetUpload(input: {
+    storeId: string;
+    body: RequestDigitalAssetUploadBody;
+  }): Promise<RequestDigitalAssetUploadResponse>;
+
+  /**
+   * List old addresses.
+   *
+   * Old addresses and where they now go. With `offset` or `search`, answers a page
+   * in order of the old address and `meta.total` for how many match. With neither,
+   * answers up to `limit` (200 when not given, at most 1000) in no set order and no
+   * `meta`.
+   *
+   * `GET /api/v1/stores/{storeId}/redirects`, with `products:read`.
+   */
+  listRedirects(input: {
+    storeId: string;
+    query?: ListRedirectsQuery;
+  }): Promise<ListRedirectsResponse>;
+
+  /**
+   * Send an old address somewhere new.
+   *
+   * Writes the rule for one old address, replacing any rule already there, so this
+   * is also how you change one. The shop follows it only when nothing lives at that
+   * address. Refused with `invalid_redirect` for an empty path, an address sent to
+   * itself, or another status.
+   *
+   * `POST /api/v1/stores/{storeId}/redirects`, with `products:write`.
+   */
+  setRedirect(input: { storeId: string; body: SetRedirectBody }): Promise<SetRedirectResponse>;
+
+  /**
+   * Remove an old address.
+   *
+   * Removes one rule, so its old address finds nothing again. Answers the same
+   * whether or not the rule was there.
+   *
+   * `DELETE /api/v1/stores/{storeId}/redirects/{redirectId}`, with `products:write`.
+   */
+  deleteRedirect(input: { storeId: string; redirectId: string }): Promise<DeleteRedirectResponse>;
+
+  /**
+   * List which products go together.
+   *
+   * The pairs the shop’s suggestions and search draw on, the shop’s own first, then
+   * strongest first. Turned off pairs are listed too, marked by `dismissedAt`.
+   *
+   * `GET /api/v1/stores/{storeId}/relationships`, with `products:read`.
+   */
+  listRelationships(input: {
+    storeId: string;
+    query?: ListRelationshipsQuery;
+  }): Promise<ListRelationshipsResponse>;
+
+  /**
+   * Say two products go together.
+   *
+   * Records a pair as the shop’s own, which nothing counted or guessed later
+   * replaces. Saying it again changes nothing, and it brings back a pair that was
+   * turned off. Refused with `relationship_rejected` when both are the same product,
+   * either is not the shop’s, or the relation is not one listed.
+   *
+   * `POST /api/v1/stores/{storeId}/relationships`, with `products:write`.
+   */
+  addRelationship(input: {
+    storeId: string;
+    body: AddRelationshipBody;
+  }): Promise<AddRelationshipResponse>;
+
+  /**
+   * Say two products do not go together.
+   *
+   * Turns a pair off. It is kept and marked rather than deleted, so counting the
+   * shop’s orders again each night does not put it back. An id that is not one of
+   * the shop’s pairs is refused with `relationship_not_found`.
+   *
+   * `POST /api/v1/stores/{storeId}/relationships/{relationshipId}/dismiss`, with
+   * `products:write`.
+   */
+  dismissRelationship(input: {
+    storeId: string;
+    relationshipId: string;
+  }): Promise<DismissRelationshipResponse>;
+
+  /**
+   * Turn a pair back on.
+   *
+   * Undoes turning a pair off. It comes back as it was, with its source, strength
+   * and reason. An id that is not one of the shop’s pairs is refused with
+   * `relationship_not_found`.
+   *
+   * `POST /api/v1/stores/{storeId}/relationships/{relationshipId}/restore`, with
+   * `products:write`.
+   */
+  restoreRelationship(input: {
+    storeId: string;
+    relationshipId: string;
+  }): Promise<RestoreRelationshipResponse>;
+
+  /**
+   * Get what the shop suggests beside an answer.
+   *
+   * The kinds of suggestion the shop makes beside its answers to shoppers’
+   * questions, and their limits. A shop that never changed them gets every kind but
+   * `pinned`.
+   *
+   * `GET /api/v1/stores/{storeId}/merchandising`, with `stores:read`.
+   */
+  getMerchandising(input: { storeId: string }): Promise<GetMerchandisingResponse>;
+
+  /**
+   * Change what the shop suggests.
+   *
+   * Changes the fields you send and leaves the rest. A number past its limit is
+   * narrowed rather than refused, and a 0 is read as the usual value. `placements`
+   * is taken whole: a kind you leave out of it goes back to how it starts. Below the
+   * Growth plan the change is kept, and nothing is suggested until the plan allows
+   * it.
+   *
+   * `PATCH /api/v1/stores/{storeId}/merchandising`, with `stores:write`.
+   */
+  updateMerchandising(input: {
+    storeId: string;
+    body: UpdateMerchandisingBody;
+  }): Promise<UpdateMerchandisingResponse>;
+
+  /**
+   * Read the test on the shop’s suggestions.
+   *
+   * How the running test is going: answers served with suggestions against answers
+   * served without, and the orders each brought. Each answer lands on one side or
+   * the other. Works with `demand:read` or `analytics:read`.
+   *
+   * `GET /api/v1/stores/{storeId}/merchandising/experiment`, with `demand:read`.
+   */
+  getMerchandisingExperiment(input: {
+    storeId: string;
+  }): Promise<GetMerchandisingExperimentResponse>;
+
+  /**
+   * Start or stop the test on the shop’s suggestions.
+   *
+   * A `name` starts a test, replacing any that is running. No name stops it. A shop
+   * runs one at a time, and stopping keeps what was counted. Answers the test as
+   * reading it does, so it also needs `demand:read` or `analytics:read`.
+   *
+   * `POST /api/v1/stores/{storeId}/merchandising/experiment`, with `stores:write`
+   * and `demand:read`.
+   */
+  setMerchandisingExperiment(input: {
+    storeId: string;
+    body: SetMerchandisingExperimentBody;
+  }): Promise<SetMerchandisingExperimentResponse>;
+
+  /**
+   * See what came of the shop’s suggestions.
+   *
+   * For each kind of suggestion over the last `days`: how often it was offered,
+   * picked, followed to the shop and turned into an order, and the money taken by
+   * currency. Works with `demand:read` or `analytics:read`.
+   *
+   * `GET /api/v1/stores/{storeId}/merchandising/performance`, with `demand:read`.
+   */
+  getMerchandisingPerformance(input: {
+    storeId: string;
+    query?: GetMerchandisingPerformanceQuery;
+  }): Promise<GetMerchandisingPerformanceResponse>;
+
+  /**
+   * Search the catalogue.
+   *
+   * Finds products for a question in plain words, the same search shoppers and AI
+   * shoppers use, with live prices and stock. With `products:read` it also finds
+   * products not yet on sale; it works with `storefront:read` too, which sees only
+   * what is on sale. `withAnswer` adds a short written answer. Refused with
+   * `bad_request` when `query` is empty.
+   *
+   * `POST /api/v1/stores/{storeId}/search`, with `products:read`.
+   */
+  searchCatalogue(input: {
+    storeId: string;
+    body: SearchCatalogueBody;
+  }): Promise<SearchCatalogueResponse>;
+
+  /**
+   * List the shop’s search synonyms.
+   *
+   * Words shoppers use and the shop’s own words for them, oldest first. A synonym
+   * adds to a search and never replaces what was typed.
+   *
+   * `GET /api/v1/stores/{storeId}/search/synonyms`, with `stores:read`.
+   */
+  listSearchSynonyms(input: { storeId: string }): Promise<ListSearchSynonymsResponse>;
+
+  /**
+   * Teach search a synonym.
+   *
+   * Makes a search for `phrase` also look for `substitute`. Both are put in lower
+   * case with single spaces. A phrase already taught is replaced, and then belongs
+   * to whoever set it here. A phrase the same as its substitute, or one too short or
+   * too long, is refused with `bad_request`.
+   *
+   * `POST /api/v1/stores/{storeId}/search/synonyms`, with `stores:write`.
+   */
+  setSearchSynonym(input: {
+    storeId: string;
+    body: SetSearchSynonymBody;
+  }): Promise<SetSearchSynonymResponse>;
+
+  /**
+   * Remove a search synonym.
+   *
+   * Forgets one synonym, whoever taught it. Refused with `not_found` when it is
+   * already gone.
+   *
+   * `DELETE /api/v1/stores/{storeId}/search/synonyms/{synonymId}`, with
+   * `stores:write`.
+   */
+  deleteSearchSynonym(input: {
+    storeId: string;
+    synonymId: string;
+  }): Promise<DeleteSearchSynonymResponse>;
+
+  /**
+   * Get what the shop tells search engines.
+   *
+   * Whether pages may be found, title patterns, who the shop is, link previews,
+   * console tokens, crawler rules and the sitemap. A shop that never changed them
+   * gets the platform’s defaults.
+   *
+   * `GET /api/v1/stores/{storeId}/seo`, with `stores:read`.
+   */
+  getSearchEngineSettings(input: { storeId: string }): Promise<GetSearchEngineSettingsResponse>;
+
+  /**
+   * Change what the shop tells search engines.
+   *
+   * Changes the fields you send and leaves the rest; null or an empty string clears
+   * a text field. A map or list you send, such as `crawlerRules` or `verification`,
+   * replaces the old one whole. You send them bare and they come back wrapped:
+   * `sameAs` as `{ urls }`, `crawlerRules` as `{ rules }`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/seo`, with `stores:write`.
+   */
+  updateSearchEngineSettings(input: {
+    storeId: string;
+    body: UpdateSearchEngineSettingsBody;
+  }): Promise<UpdateSearchEngineSettingsResponse>;
+
+  /**
+   * List vendors.
+   *
+   * A page of the people and firms the shop buys its own stock from, by name. Only
+   * vendors still in use unless `filter` is `archived`.
+   *
+   * `GET /api/v1/stores/{storeId}/vendors`, with `products:read`.
+   */
+  listVendors(input: { storeId: string; query?: ListVendorsQuery }): Promise<ListVendorsResponse>;
+
+  /**
+   * Add a vendor.
+   *
+   * Adds somebody the shop buys stock from. With no `currency`, the shop’s own is
+   * used. Blank text is stored as nothing.
+   *
+   * `POST /api/v1/stores/{storeId}/vendors`, with `products:write`.
+   */
+  createVendor(input: { storeId: string; body: CreateVendorBody }): Promise<CreateVendorResponse>;
+
+  /**
+   * Get a vendor.
+   *
+   * `GET /api/v1/stores/{storeId}/vendors/{vendorId}`, with `products:read`.
+   */
+  getVendor(input: { storeId: string; vendorId: string }): Promise<GetVendorResponse>;
+
+  /**
+   * Change a vendor.
+   *
+   * Changes only the fields sent. A null or blank clears a field. `archived: true`
+   * puts the vendor away and `archived: false` brings it back. There is no way to
+   * delete a vendor, because old purchase orders still name it.
+   *
+   * `PATCH /api/v1/stores/{storeId}/vendors/{vendorId}`, with `products:write`.
+   */
+  updateVendor(input: {
+    storeId: string;
+    vendorId: string;
+    body: UpdateVendorBody;
+  }): Promise<UpdateVendorResponse>;
+
+  /**
+   * List purchase orders.
+   *
+   * A page of what the shop has asked its vendors for, newest first, each with what
+   * its lines add up to.
+   *
+   * `GET /api/v1/stores/{storeId}/purchase-orders`, with `products:read`.
+   */
+  listPurchaseOrders(input: {
+    storeId: string;
+    query?: ListPurchaseOrdersQuery;
+  }): Promise<ListPurchaseOrdersResponse>;
+
+  /**
+   * Draft a purchase order.
+   *
+   * Starts a draft for one vendor and one of the shop’s own locations. Nothing is
+   * sent and no stock moves. Refused with `vendor_archived` for a vendor put away,
+   * and with `conflict` for a location a supplier runs.
+   *
+   * `POST /api/v1/stores/{storeId}/purchase-orders`, with `products:write`.
+   */
+  createPurchaseOrder(input: {
+    storeId: string;
+    body: CreatePurchaseOrderBody;
+  }): Promise<CreatePurchaseOrderResponse>;
+
+  /**
+   * Get a purchase order.
+   *
+   * One order with its lines, its vendor and where it is going.
+   *
+   * `GET /api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}`, with
+   * `products:read`.
+   */
+  getPurchaseOrder(input: {
+    storeId: string;
+    purchaseOrderId: string;
+  }): Promise<GetPurchaseOrderResponse>;
+
+  /**
+   * Change a draft purchase order.
+   *
+   * Changes a draft’s vendor, destination, expected day, note or lines. `lines`,
+   * when sent, is every line the order should have and replaces what is there. A new
+   * vendor brings their currency. Refused with `purchase_order_wrong_state` once the
+   * order is no longer a draft.
+   *
+   * `PATCH /api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}`, with
+   * `products:write`.
+   */
+  updatePurchaseOrder(input: {
+    storeId: string;
+    purchaseOrderId: string;
+    body: UpdatePurchaseOrderBody;
+  }): Promise<UpdatePurchaseOrderResponse>;
+
+  /**
+   * Mark a purchase order as ordered.
+   *
+   * Records that the shop has sent the order to its vendor. Nothing is sent from
+   * here. After this its lines are fixed and deliveries can be received. Refused
+   * with `purchasing_nothing_on_document` when it has no lines, and with
+   * `purchase_order_wrong_state` when it is not a draft.
+   *
+   * `POST /api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/order`, with
+   * `products:write`.
+   */
+  markPurchaseOrderOrdered(input: {
+    storeId: string;
+    purchaseOrderId: string;
+  }): Promise<MarkPurchaseOrderOrderedResponse>;
+
+  /**
+   * Receive a delivery.
+   *
+   * Books in what arrived: any of the lines, each up to what is still to come. Every
+   * unit goes onto the shelf at the order’s destination at once. More than is left
+   * on a line refuses the whole delivery with `over_receipt`, and an order not yet
+   * ordered, or closed, with `purchase_order_wrong_state`. Send an `Idempotency-Key`
+   * header to make a retry safe: a second request with the same key answers what the
+   * first did.
+   *
+   * `POST /api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/receive`, with
+   * `products:write`.
+   */
+  receivePurchaseOrder(input: {
+    storeId: string;
+    purchaseOrderId: string;
+    body: ReceivePurchaseOrderBody;
+  }): Promise<ReceivePurchaseOrderResponse>;
+
+  /**
+   * Cancel a purchase order.
+   *
+   * Calls an order off. Whatever has already arrived stays on the shelf and on its
+   * lines; only what was still to come is let go. Refused with
+   * `purchase_order_wrong_state` once it is cancelled or has all arrived.
+   *
+   * `POST /api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/cancel`, with
+   * `products:write`.
+   */
+  cancelPurchaseOrder(input: {
+    storeId: string;
+    purchaseOrderId: string;
+  }): Promise<CancelPurchaseOrderResponse>;
+
+  /**
+   * List stock transfers.
+   *
+   * A page of stock moving between the shop’s own locations, newest first, each with
+   * how many units it carries.
+   *
+   * `GET /api/v1/stores/{storeId}/stock-transfers`, with `products:read`.
+   */
+  listStockTransfers(input: {
+    storeId: string;
+    query?: ListStockTransfersQuery;
+  }): Promise<ListStockTransfersResponse>;
+
+  /**
+   * Draft a stock transfer.
+   *
+   * Starts a draft between two different locations the shop runs itself. Nothing
+   * leaves anywhere until it is sent. The same location at both ends is refused with
+   * `stock_transfer_wrong_state`, and a location a supplier runs with `conflict`.
+   *
+   * `POST /api/v1/stores/{storeId}/stock-transfers`, with `products:write`.
+   */
+  createStockTransfer(input: {
+    storeId: string;
+    body: CreateStockTransferBody;
+  }): Promise<CreateStockTransferResponse>;
+
+  /**
+   * Get a stock transfer.
+   *
+   * One transfer with its lines and both of its ends.
+   *
+   * `GET /api/v1/stores/{storeId}/stock-transfers/{transferId}`, with
+   * `products:read`.
+   */
+  getStockTransfer(input: {
+    storeId: string;
+    transferId: string;
+  }): Promise<GetStockTransferResponse>;
+
+  /**
+   * Change a draft stock transfer.
+   *
+   * Changes a draft’s two locations, its note or its lines. `lines`, when sent,
+   * replaces what is there. Refused with `stock_transfer_wrong_state` once it has
+   * been sent.
+   *
+   * `PATCH /api/v1/stores/{storeId}/stock-transfers/{transferId}`, with
+   * `products:write`.
+   */
+  updateStockTransfer(input: {
+    storeId: string;
+    transferId: string;
+    body: UpdateStockTransferBody;
+  }): Promise<UpdateStockTransferResponse>;
+
+  /**
+   * Send a stock transfer.
+   *
+   * Takes every line’s units off the shelf where it leaves from, all at once. Stock
+   * held for orders already placed cannot be moved. If any line is short, nothing
+   * moves and the send is refused with `transfer_short_of_stock` naming the line. An
+   * empty transfer is refused with `purchasing_nothing_on_document`. Send an
+   * `Idempotency-Key` header to make a retry safe: a second request with the same
+   * key answers what the first did.
+   *
+   * `POST /api/v1/stores/{storeId}/stock-transfers/{transferId}/send`, with
+   * `products:write`.
+   */
+  sendStockTransfer(input: {
+    storeId: string;
+    transferId: string;
+  }): Promise<SendStockTransferResponse>;
+
+  /**
+   * Receive a stock transfer.
+   *
+   * Books in what arrived: any of the lines, each up to what was sent and has not
+   * yet arrived. Every unit goes onto the shelf where it is going at once. More than
+   * is left refuses the whole receipt with `over_receipt`, and a transfer not yet
+   * sent, or closed, with `stock_transfer_wrong_state`. Send an `Idempotency-Key`
+   * header to make a retry safe: a second request with the same key answers what the
+   * first did.
+   *
+   * `POST /api/v1/stores/{storeId}/stock-transfers/{transferId}/receive`, with
+   * `products:write`.
+   */
+  receiveStockTransfer(input: {
+    storeId: string;
+    transferId: string;
+    body: ReceiveStockTransferBody;
+  }): Promise<ReceiveStockTransferResponse>;
+
+  /**
+   * Cancel a draft stock transfer.
+   *
+   * Calls off a draft. A transfer already sent is refused with
+   * `stock_transfer_wrong_state`: its units are on the way, so receive what arrives
+   * instead.
+   *
+   * `POST /api/v1/stores/{storeId}/stock-transfers/{transferId}/cancel`, with
+   * `products:write`.
+   */
+  cancelStockTransfer(input: {
+    storeId: string;
+    transferId: string;
+  }): Promise<CancelStockTransferResponse>;
+
+  /**
+   * List supplier connections.
+   *
+   * Every supplier the shop has connected, with whether each still works. The
+   * supplier’s token is never sent.
+   *
+   * `GET /api/v1/stores/{storeId}/suppliers`, with `suppliers:read`.
+   */
+  listSupplierConnections(input: { storeId: string }): Promise<ListSupplierConnectionsResponse>;
+
+  /**
+   * Search a supplier’s products.
+   *
+   * Asks the connected supplier for products matching the words. Nothing is saved.
+   * Refused with `not_found` when the shop has no connection to that supplier, and
+   * `conflict` when the connection no longer works. `provider` is `zendrop`; any
+   * other is a 404.
+   *
+   * `GET /api/v1/stores/{storeId}/suppliers/{provider}/catalogue`, with
+   * `suppliers:read`.
+   */
+  searchSupplierCatalogue(input: {
+    storeId: string;
+    provider: string;
+    query?: SearchSupplierCatalogueQuery;
+  }): Promise<SearchSupplierCatalogueResponse>;
+
+  /**
+   * Import a supplier’s product.
+   *
+   * Adds one of the supplier’s products to the catalogue as a draft, priced at the
+   * suggested price or at cost. Its stock sits at a location for that supplier, and
+   * only the supplier’s count changes it. Importing the same product again updates
+   * it. A 404 when the supplier no longer lists it. Refused with `not_found` when
+   * the shop has no connection to that supplier, and `conflict` when the connection
+   * no longer works. `provider` is `zendrop`; any other is a 404.
+   *
+   * `POST /api/v1/stores/{storeId}/suppliers/{provider}/imports`, with
+   * `suppliers:write` and `products:write` and `stores:read`.
+   */
+  importSupplierProduct(input: {
+    storeId: string;
+    provider: string;
+    body: ImportSupplierProductBody;
+  }): Promise<ImportSupplierProductResponse>;
+
+  /**
+   * List menus.
+   *
+   * Every menu the shop has, by handle, without its links. `getMenu` has the links.
+   *
+   * `GET /api/v1/stores/{storeId}/menus`, with `content:read`.
+   */
+  listMenus(input: { storeId: string }): Promise<ListMenusResponse>;
+
+  /**
+   * Create a menu.
+   *
+   * Makes an empty menu. The handle is made from the title unless one is sent.
+   * Refused with `conflict` when another menu has the handle.
+   *
+   * `POST /api/v1/stores/{storeId}/menus`, with `content:write`.
+   */
+  createMenu(input: { storeId: string; body: CreateMenuBody }): Promise<CreateMenuResponse>;
+
+  /**
+   * Get a menu and its links.
+   *
+   * The menu as a tree, two levels deep, each link with what it points at now. Links
+   * the shop front would leave out (to a draft, say) are here too, with `available:
+   * false` and a `warning` saying why.
+   *
+   * `GET /api/v1/stores/{storeId}/menus/{menuId}`, with `content:read`.
+   */
+  getMenu(input: { storeId: string; menuId: string }): Promise<GetMenuResponse>;
+
+  /**
+   * Update a menu.
+   *
+   * Changes its title or handle. The shop front asks for a menu by its handle, so a
+   * header or footer asking for the old one no longer finds it. Refused with
+   * `conflict` when another menu has the handle. A body naming neither changes
+   * nothing and answers the menu as it is.
+   *
+   * `PATCH /api/v1/stores/{storeId}/menus/{menuId}`, with `content:write`.
+   */
+  updateMenu(input: {
+    storeId: string;
+    menuId: string;
+    body: UpdateMenuBody;
+  }): Promise<UpdateMenuResponse>;
+
+  /**
+   * Delete a menu.
+   *
+   * Deletes the menu with every link in it and its translations. `restoreMenu`
+   * brings it back within 30 days.
+   *
+   * `DELETE /api/v1/stores/{storeId}/menus/{menuId}`, with `content:write`.
+   */
+  deleteMenu(input: { storeId: string; menuId: string }): Promise<void>;
+
+  /**
+   * Add a link to a menu.
+   *
+   * Adds a link at the end of its level. It may sit under a top level link of the
+   * same menu, but no deeper (`bad_request`). A collection, product or page that is
+   * not the shop’s is a 404. Use `reorderMenu` to move it.
+   *
+   * `POST /api/v1/stores/{storeId}/menus/{menuId}/items`, with `content:write`.
+   */
+  addMenuItem(input: {
+    storeId: string;
+    menuId: string;
+    body: AddMenuItemBody;
+  }): Promise<AddMenuItemResponse>;
+
+  /**
+   * Update a menu link.
+   *
+   * Changes only the fields sent. A `parentId` of null moves it to the top level. A
+   * link with links under it cannot itself go under another (`bad_request`). The
+   * link is found by its id, whichever menu the address names.
+   *
+   * `PATCH /api/v1/stores/{storeId}/menus/{menuId}/items/{itemId}`, with
+   * `content:write`.
+   */
+  updateMenuItem(input: {
+    storeId: string;
+    menuId: string;
+    itemId: string;
+    body: UpdateMenuItemBody;
+  }): Promise<UpdateMenuItemResponse>;
+
+  /**
+   * Delete a menu link.
+   *
+   * Deletes the link and any links under it. The link is found by its id, whichever
+   * menu the address names.
+   *
+   * `DELETE /api/v1/stores/{storeId}/menus/{menuId}/items/{itemId}`, with
+   * `content:write`.
+   */
+  deleteMenuItem(input: { storeId: string; menuId: string; itemId: string }): Promise<void>;
+
+  /**
+   * Arrange a menu’s links.
+   *
+   * Sets the order and nesting of every link in the menu at once: the order of the
+   * list is the order on the page. Every link must be sent exactly once, or it is
+   * refused with `bad_request`; so is a link under a link that is itself under
+   * another.
+   *
+   * `POST /api/v1/stores/{storeId}/menus/{menuId}/order`, with `content:write`.
+   */
+  reorderMenu(input: { storeId: string; menuId: string; body: ReorderMenuBody }): Promise<void>;
+
+  /**
+   * List a menu’s translations.
+   *
+   * Every translated field, by locale.
+   *
+   * `GET /api/v1/stores/{storeId}/menus/{menuId}/translations`, with `content:read`.
+   */
+  listMenuTranslations(input: {
+    storeId: string;
+    menuId: string;
+  }): Promise<ListMenuTranslationsResponse>;
+
+  /**
+   * Set a menu’s translations.
+   *
+   * Sets translated fields for one locale. Fields not named are left alone, and a
+   * null clears one.
+   *
+   * `PUT /api/v1/stores/{storeId}/menus/{menuId}/translations`, with
+   * `content:write`.
+   */
+  setMenuTranslations(input: {
+    storeId: string;
+    menuId: string;
+    body: SetMenuTranslationsBody;
+  }): Promise<SetMenuTranslationsResponse>;
+
+  /**
+   * Bring back a deleted menu.
+   *
+   * Brings back a menu deleted in the last 30 days, with the id, links and
+   * translations it had. A link whose target has gone since is left out. Refused
+   * with `restore_conflict` when another menu has taken its handle since.
+   *
+   * `POST /api/v1/stores/{storeId}/menus/{menuId}/restore`, with `content:write`.
+   */
+  restoreMenu(input: { storeId: string; menuId: string }): Promise<RestoreMenuResponse>;
+
+  /**
+   * Make three menus to choose from.
+   *
+   * Three ready header and footer menus built from what the shop has live, ranked by
+   * products on sale and sales in the last 90 days. They never link an empty
+   * collection, a page that is not live or a policy the shop has not written.
+   * Nothing changes until one is applied.
+   *
+   * `GET /api/v1/stores/{storeId}/menu-drafts`, with `content:read` and
+   * `products:read`.
+   */
+  getMenuDrafts(input: { storeId: string }): Promise<GetMenuDraftsResponse>;
+
+  /**
+   * Use one of the three menus.
+   *
+   * Replaces the links of the header and footer menus with one preset’s and sets how
+   * they are laid out, in one go. Only links change: the menus keep their handles
+   * and no page moves. A menu the preset has nothing for is left as it is. What was
+   * there is kept for undo.
+   *
+   * `POST /api/v1/stores/{storeId}/menu-drafts/apply`, with `content:write` and
+   * `products:read` and `stores:write`.
+   */
+  applyMenuDraft(input: {
+    storeId: string;
+    body: ApplyMenuDraftBody;
+  }): Promise<ApplyMenuDraftResponse>;
+
+  /**
+   * Put the menus back.
+   *
+   * Puts back the header and footer menus, and their layout, as they were before the
+   * last apply. Works once; after that it answers 409 `menu_undo_unavailable`. A
+   * link whose collection, product or page has since been deleted is not put back.
+   *
+   * `POST /api/v1/stores/{storeId}/menu-drafts/undo`, with `content:write` and
+   * `stores:write`.
+   */
+  undoMenuDraft(input: { storeId: string }): Promise<UndoMenuDraftResponse>;
+
+  /**
+   * List pages.
+   *
+   * The shop’s pages, policies and landing pages, by title. With `handle`, the one
+   * page with that handle, or an empty list when there is none, so a free handle is
+   * not a 404. A `kind` that is not one of the three is refused with `bad_request`.
+   *
+   * `GET /api/v1/stores/{storeId}/pages`, with `content:read`.
+   */
+  listPages(input: { storeId: string; query?: ListPagesQuery }): Promise<ListPagesResponse>;
+
+  /**
+   * Create a page.
+   *
+   * Makes a page, or a policy when `policyType` is sent (its address is then fixed
+   * and any handle sent is ignored), or a landing page under `/lp/` when `landing`
+   * is true. It is a draft unless `published` or `publishAt` says otherwise. Refused
+   * with `conflict` when the shop already has that policy or a page with that
+   * handle.
+   *
+   * `POST /api/v1/stores/{storeId}/pages`, with `content:write`.
+   */
+  createPage(input: { storeId: string; body: CreatePageBody }): Promise<CreatePageResponse>;
+
+  /**
+   * Get a page.
+   *
+   * `GET /api/v1/stores/{storeId}/pages/{pageId}`, with `content:read`.
+   */
+  getPage(input: { storeId: string; pageId: string }): Promise<GetPageResponse>;
+
+  /**
+   * Update a page.
+   *
+   * Changes only the fields sent; `layout` is replaced whole. A new handle sends
+   * visitors from the old address to the new one, but a policy’s handle cannot
+   * change (`conflict`). `published` puts it live now or takes it down, and
+   * `publishAt` wins when both are sent. A change to the title or words keeps a copy
+   * of what was there, listed by `listPageRevisions`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/pages/{pageId}`, with `content:write`.
+   */
+  updatePage(input: {
+    storeId: string;
+    pageId: string;
+    body: UpdatePageBody;
+  }): Promise<UpdatePageResponse>;
+
+  /**
+   * Delete a page.
+   *
+   * Deletes the page, with the menu links that pointed at it, its versions,
+   * translations and history. Its address then answers 404: nothing is sent
+   * elsewhere. `restorePage` brings it back within 30 days.
+   *
+   * `DELETE /api/v1/stores/{storeId}/pages/{pageId}`, with `content:write`.
+   */
+  deletePage(input: { storeId: string; pageId: string }): Promise<void>;
+
+  /**
+   * List a page’s past versions.
+   *
+   * What the page said before each of its last 20 edits to the title or words,
+   * newest first. To go back to one, send its title and words to `updatePage`.
+   *
+   * `GET /api/v1/stores/{storeId}/pages/{pageId}/revisions`, with `content:read`.
+   */
+  listPageRevisions(input: { storeId: string; pageId: string }): Promise<ListPageRevisionsResponse>;
+
+  /**
+   * List a page’s translations.
+   *
+   * Every translated field, by locale.
+   *
+   * `GET /api/v1/stores/{storeId}/pages/{pageId}/translations`, with `content:read`.
+   */
+  listPageTranslations(input: {
+    storeId: string;
+    pageId: string;
+  }): Promise<ListPageTranslationsResponse>;
+
+  /**
+   * Set a page’s translations.
+   *
+   * Sets translated fields for one locale. Fields not named are left alone, and a
+   * null clears one.
+   *
+   * `PUT /api/v1/stores/{storeId}/pages/{pageId}/translations`, with
+   * `content:write`.
+   */
+  setPageTranslations(input: {
+    storeId: string;
+    pageId: string;
+    body: SetPageTranslationsBody;
+  }): Promise<SetPageTranslationsResponse>;
+
+  /**
+   * List a landing page’s versions.
+   *
+   * The versions of a landing page, by key. Each is the same page with other words
+   * and bands, shown when its link carries `?v={key}`.
+   *
+   * `GET /api/v1/stores/{storeId}/pages/{pageId}/variants`, with `content:read`.
+   */
+  listPageVariants(input: { storeId: string; pageId: string }): Promise<ListPageVariantsResponse>;
+
+  /**
+   * Add a version to a landing page.
+   *
+   * Adds a version shown at `/lp/{handle}?v={key}`, so an advert can land on words
+   * that match it. Only a landing page can have versions: any other page is refused
+   * with `bad_request`. A key the page already has is refused with `conflict`.
+   *
+   * `POST /api/v1/stores/{storeId}/pages/{pageId}/variants`, with `content:write`.
+   */
+  createPageVariant(input: {
+    storeId: string;
+    pageId: string;
+    body: CreatePageVariantBody;
+  }): Promise<CreatePageVariantResponse>;
+
+  /**
+   * Update a landing page’s version.
+   *
+   * Changes only the fields sent. The key cannot change, because adverts already
+   * carry it; delete the version and add a new one instead.
+   *
+   * `PATCH /api/v1/stores/{storeId}/pages/{pageId}/variants/{variantId}`, with
+   * `content:write`.
+   */
+  updatePageVariant(input: {
+    storeId: string;
+    pageId: string;
+    variantId: string;
+    body: UpdatePageVariantBody;
+  }): Promise<UpdatePageVariantResponse>;
+
+  /**
+   * Delete a landing page’s version.
+   *
+   * Deletes the version. A link that still carries its key shows the landing page as
+   * it is, without the version’s words.
+   *
+   * `DELETE /api/v1/stores/{storeId}/pages/{pageId}/variants/{variantId}`, with
+   * `content:write`.
+   */
+  deletePageVariant(input: { storeId: string; pageId: string; variantId: string }): Promise<void>;
+
+  /**
+   * Bring back a deleted page.
+   *
+   * Brings back a page deleted in the last 30 days, with the id, address, versions,
+   * translations, history and menu links it had. A menu link whose menu has gone
+   * since is left out. Refused with `restore_conflict` when another page has taken
+   * its address since.
+   *
+   * `POST /api/v1/stores/{storeId}/pages/{pageId}/restore`, with `content:write`.
+   */
+  restorePage(input: { storeId: string; pageId: string }): Promise<RestorePageResponse>;
+
+  /**
+   * List blogs.
+   *
+   * The shop’s blogs by title, up to 200, without their posts. With `handle`, the
+   * one blog with that handle, or an empty list when there is none, so a free handle
+   * is not a 404.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs`, with `content:read`.
+   */
+  listBlogs(input: { storeId: string; query?: ListBlogsQuery }): Promise<ListBlogsResponse>;
+
+  /**
+   * Create a blog.
+   *
+   * Makes an empty blog. The handle is made from the title unless one is sent.
+   * Choose it with care: it is the first part of every post’s address, and changing
+   * it later moves them all. Refused with `conflict` when another blog has the
+   * handle.
+   *
+   * `POST /api/v1/stores/{storeId}/blogs`, with `content:write`.
+   */
+  createBlog(input: { storeId: string; body: CreateBlogBody }): Promise<CreateBlogResponse>;
+
+  /**
+   * Get a blog.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs/{blogId}`, with `content:read`.
+   */
+  getBlog(input: { storeId: string; blogId: string }): Promise<GetBlogResponse>;
+
+  /**
+   * Update a blog.
+   *
+   * Changes only the fields sent. A new handle moves the blog, its feed and every
+   * post in it to new addresses, and sends visitors from each old address to the new
+   * one, all at once. On a blog with many posts that can take a while. Refused with
+   * `conflict` when another blog has the handle.
+   *
+   * `PATCH /api/v1/stores/{storeId}/blogs/{blogId}`, with `content:write`.
+   */
+  updateBlog(input: {
+    storeId: string;
+    blogId: string;
+    body: UpdateBlogBody;
+  }): Promise<UpdateBlogResponse>;
+
+  /**
+   * Delete a blog.
+   *
+   * Deletes the blog. A blog that still has posts is refused with `conflict`, and
+   * the message says how many; send `withArticles=true` to delete the posts and
+   * their history with it. It cannot be undone, and the old addresses answer 404.
+   *
+   * `DELETE /api/v1/stores/{storeId}/blogs/{blogId}`, with `content:write`.
+   */
+  deleteBlog(input: { storeId: string; blogId: string; query?: DeleteBlogQuery }): Promise<void>;
+
+  /**
+   * List a blog’s posts.
+   *
+   * The posts in the blog, drafts first, then the newest. With `handle`, the one
+   * post in this blog with that handle, or an empty list when there is none; a blog
+   * that is not the shop’s is then a 404.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs/{blogId}/articles`, with `content:read`.
+   */
+  listArticles(input: {
+    storeId: string;
+    blogId: string;
+    query?: ListArticlesQuery;
+  }): Promise<ListArticlesResponse>;
+
+  /**
+   * Create a blog post.
+   *
+   * Adds a post to this blog; a `blogId` in the body is ignored. With no
+   * `publishedAt` it is a draft. A past time puts it live with that date, which is
+   * how old posts are brought in; a time to come puts it live then. The handle is
+   * made from the title unless one is sent, and `feed` and `tagged` cannot be used.
+   * Refused with `conflict` when the blog has a post with that handle.
+   *
+   * `POST /api/v1/stores/{storeId}/blogs/{blogId}/articles`, with `content:write`.
+   */
+  createArticle(input: {
+    storeId: string;
+    blogId: string;
+    body: CreateArticleBody;
+  }): Promise<CreateArticleResponse>;
+
+  /**
+   * Get a blog post.
+   *
+   * A 404 when the post is in another blog: read its `blogId` and ask at that
+   * address.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}`, with
+   * `content:read`.
+   */
+  getArticle(input: {
+    storeId: string;
+    blogId: string;
+    articleId: string;
+  }): Promise<GetArticleResponse>;
+
+  /**
+   * Update a blog post.
+   *
+   * Changes only the fields sent. `blogId` moves the post to another blog, after
+   * which it is found under that blog and this address answers 404. A move or a new
+   * handle sends visitors from the old address to the new one. `publishedAt`
+   * publishes, schedules or (as null) takes it down. A change to the title or words
+   * keeps a copy of what was there. Refused with `conflict` when the blog it ends up
+   * in has a post with that handle.
+   *
+   * `PATCH /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}`, with
+   * `content:write`.
+   */
+  updateArticle(input: {
+    storeId: string;
+    blogId: string;
+    articleId: string;
+    body: UpdateArticleBody;
+  }): Promise<UpdateArticleResponse>;
+
+  /**
+   * Delete a blog post.
+   *
+   * Deletes the post and its history. It cannot be undone, and its address answers
+   * 404.
+   *
+   * `DELETE /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}`, with
+   * `content:write`.
+   */
+  deleteArticle(input: { storeId: string; blogId: string; articleId: string }): Promise<void>;
+
+  /**
+   * List a blog post’s past versions.
+   *
+   * What the post said before each of its last 20 edits to the title or words,
+   * newest first. To go back to one, send its title and words to `updateArticle`.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/revisions`,
+   * with `content:read`.
+   */
+  listArticleRevisions(input: {
+    storeId: string;
+    blogId: string;
+    articleId: string;
+  }): Promise<ListArticleRevisionsResponse>;
+
+  /**
+   * List a blog post’s translations.
+   *
+   * Every translated field, by locale.
+   *
+   * `GET /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/translations`,
+   * with `content:read`.
+   */
+  listArticleTranslations(input: {
+    storeId: string;
+    blogId: string;
+    articleId: string;
+  }): Promise<ListArticleTranslationsResponse>;
+
+  /**
+   * Set a blog post’s translations.
+   *
+   * Sets translated fields for one locale. Fields not named are left alone, and a
+   * null clears one.
+   *
+   * `PUT /api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/translations`,
+   * with `content:write`.
+   */
+  setArticleTranslations(input: {
+    storeId: string;
+    blogId: string;
+    articleId: string;
+    body: SetArticleTranslationsBody;
+  }): Promise<SetArticleTranslationsResponse>;
 
   /**
    * List shipping classes.
@@ -1148,6 +2689,288 @@ export interface ApiClient {
     storeId: string;
     classId: string;
   }): Promise<DeleteShippingClassResponse>;
+
+  /**
+   * List delivery zones.
+   *
+   * Every zone with its rates, in the order the merchant set. A shop with no zones
+   * charges the one delivery price in its settings everywhere. Once it has a zone, a
+   * place no zone covers cannot check out. `meta` says how much of the shop can be
+   * weighed, and which places these zones cannot reach.
+   *
+   * `GET /api/v1/stores/{storeId}/shipping-zones`, with `stores:read`.
+   */
+  listShippingZones(input: { storeId: string }): Promise<ListShippingZonesResponse>;
+
+  /**
+   * Create a delivery zone.
+   *
+   * Adds a zone with no rates; add them with the rates call. A shop’s first zone
+   * also makes an empty “Rest of world” zone, because from then on a place in no
+   * zone cannot check out. A shop has at most one rest of world zone, and asking for
+   * a second is `conflict`.
+   *
+   * `POST /api/v1/stores/{storeId}/shipping-zones`, with `stores:write`.
+   */
+  createShippingZone(input: {
+    storeId: string;
+    body: CreateShippingZoneBody;
+  }): Promise<CreateShippingZoneResponse>;
+
+  /**
+   * Update a delivery zone.
+   *
+   * Changes only the fields sent. `areas` is replaced whole, and dropping a country
+   * stops it checking out at once. Making it the rest of world zone while another
+   * one is, is `conflict`. A zone this shop does not have is `not_found`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/shipping-zones/{zoneId}`, with `stores:write`.
+   */
+  updateShippingZone(input: {
+    storeId: string;
+    zoneId: string;
+    body: UpdateShippingZoneBody;
+  }): Promise<UpdateShippingZoneResponse>;
+
+  /**
+   * Delete a delivery zone.
+   *
+   * Deletes the zone and every rate in it. A country no other zone covers stops
+   * checking out at once. A zone this shop does not have is `not_found`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/shipping-zones/{zoneId}`, with `stores:write`.
+   */
+  deleteShippingZone(input: { storeId: string; zoneId: string }): Promise<void>;
+
+  /**
+   * Add a delivery rate.
+   *
+   * Adds a delivery choice to a zone. Weight and total limits include the lower
+   * number and stop below the upper one. A zone or shipping class this shop does not
+   * have is `not_found`. Send an `Idempotency-Key` header to make a retry safe.
+   *
+   * `POST /api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates`, with
+   * `stores:write`.
+   */
+  createShippingRate(input: {
+    storeId: string;
+    zoneId: string;
+    body: CreateShippingRateBody;
+  }): Promise<CreateShippingRateResponse>;
+
+  /**
+   * Update a delivery rate.
+   *
+   * Changes the fields sent and leaves the others alone; send `null` to empty one.
+   * The bands are checked against the rate as it will be, so a new lowest weight
+   * above the stored heaviest is refused. A rate this shop does not have is
+   * `not_found`. Send an `Idempotency-Key` header to make a retry safe.
+   *
+   * `PATCH /api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates/{rateId}`, with
+   * `stores:write`.
+   */
+  updateShippingRate(input: {
+    storeId: string;
+    zoneId: string;
+    rateId: string;
+    body: UpdateShippingRateBody;
+  }): Promise<UpdateShippingRateResponse>;
+
+  /**
+   * Delete a delivery rate.
+   *
+   * Shoppers stop being offered it at once. A rate this shop does not have is
+   * `not_found`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates/{rateId}`, with
+   * `stores:write`.
+   */
+  deleteShippingRate(input: { storeId: string; zoneId: string; rateId: string }): Promise<void>;
+
+  /**
+   * List boxes.
+   *
+   * The boxes and mailers the shop packs into, by name. A carrier prices a label by
+   * size as well as weight.
+   *
+   * `GET /api/v1/stores/{storeId}/shipping/packages`, with `stores:read`.
+   */
+  listShippingPackages(input: { storeId: string }): Promise<ListShippingPackagesResponse>;
+
+  /**
+   * Add a box.
+   *
+   * Adds a box the shop packs into. The shop’s first box, or one sent with
+   * `isDefault: true`, becomes the one labels start from.
+   *
+   * `POST /api/v1/stores/{storeId}/shipping/packages`, with `stores:write`.
+   */
+  createShippingPackage(input: {
+    storeId: string;
+    body: CreateShippingPackageBody;
+  }): Promise<CreateShippingPackageResponse>;
+
+  /**
+   * Update a box.
+   *
+   * Changes only the fields sent; a body with none is `validation_failed`.
+   * `isDefault` can only be set to `true`, which moves it from the old default. A
+   * box this shop does not have is `not_found`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/shipping/packages/{packageId}`, with
+   * `stores:write`.
+   */
+  updateShippingPackage(input: {
+    storeId: string;
+    packageId: string;
+    body: UpdateShippingPackageBody;
+  }): Promise<UpdateShippingPackageResponse>;
+
+  /**
+   * Delete a box.
+   *
+   * Labels already bought keep their own sizes. Deleting the default box makes the
+   * first one left, by name, the default. A box this shop does not have is
+   * `not_found`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/shipping/packages/{packageId}`, with
+   * `stores:write`.
+   */
+  deleteShippingPackage(input: { storeId: string; packageId: string }): Promise<void>;
+
+  /**
+   * Set where parcels are collected from.
+   *
+   * Sets the address of one of the shop’s locations, which a carrier needs before a
+   * label can be bought. It is saved whatever the carrier makes of it, and `check`
+   * says what that was. A location this shop does not have is `not_found`.
+   *
+   * `PUT /api/v1/stores/{storeId}/shipping/ship-from`, with `stores:write`.
+   */
+  setShipFromAddress(input: {
+    storeId: string;
+    body: SetShipFromAddressBody;
+  }): Promise<SetShipFromAddressResponse>;
+
+  /**
+   * List tax classes.
+   *
+   * The shop’s own tax classes, oldest first. A class groups goods taxed alike, such
+   * as books at a lower rate. Goods in no class pay the standard rate.
+   *
+   * `GET /api/v1/stores/{storeId}/tax-classes`, with `stores:read`.
+   */
+  listTaxClasses(input: { storeId: string }): Promise<ListTaxClassesResponse>;
+
+  /**
+   * Create a tax class.
+   *
+   * With no `slug`, one is made from the name. A class that already has the slug is
+   * renamed and returned rather than refused. A name with no letter or number in it,
+   * and no slug, is `bad_request`.
+   *
+   * `POST /api/v1/stores/{storeId}/tax-classes`, with `stores:write`.
+   */
+  createTaxClass(input: {
+    storeId: string;
+    body: CreateTaxClassBody;
+  }): Promise<CreateTaxClassResponse>;
+
+  /**
+   * Count the rates a tax class has.
+   *
+   * How many rates in the table name this class. They are deleted with it, so read
+   * this to warn before deleting. A class this shop does not have counts 0.
+   *
+   * `GET /api/v1/stores/{storeId}/tax-classes/{classId}`, with `stores:read`.
+   */
+  countTaxClassRates(input: {
+    storeId: string;
+    classId: string;
+  }): Promise<CountTaxClassRatesResponse>;
+
+  /**
+   * Rename a tax class.
+   *
+   * Changes the name only. The slug stays, so a later import still finds the class.
+   * No `name` is `bad_request`, and a class this shop does not have is `not_found`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/tax-classes/{classId}`, with `stores:write`.
+   */
+  renameTaxClass(input: {
+    storeId: string;
+    classId: string;
+    body: RenameTaxClassBody;
+  }): Promise<RenameTaxClassResponse>;
+
+  /**
+   * Delete a tax class.
+   *
+   * Deletes the class and every rate that names it. Goods in it go back to the
+   * standard rate. A class this shop does not have is `not_found`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/tax-classes/{classId}`, with `stores:write`.
+   */
+  deleteTaxClass(input: { storeId: string; classId: string }): Promise<DeleteTaxClassResponse>;
+
+  /**
+   * List tax rates.
+   *
+   * The shop’s rate table, lowest priority first, then in the order it was saved.
+   * The shop prices from it when its tax mode is `table`.
+   *
+   * `GET /api/v1/stores/{storeId}/tax-rates`, with `stores:read`.
+   */
+  listTaxRates(input: { storeId: string }): Promise<ListTaxRatesResponse>;
+
+  /**
+   * Replace the tax rate table.
+   *
+   * Send the whole table, up to 500 rates: every rate not sent is deleted. It
+   * changes in one step, so a basket never sees half of each. A rate above 100%
+   * (10000) is `validation_failed`. A `taxClassId` that is not one of this shop’s
+   * classes is `not_found`, and the table stays as it was.
+   *
+   * `PUT /api/v1/stores/{storeId}/tax-rates`, with `stores:write`.
+   */
+  replaceTaxRates(input: {
+    storeId: string;
+    body: ReplaceTaxRatesBody;
+  }): Promise<ReplaceTaxRatesResponse>;
+
+  /**
+   * List markets.
+   *
+   * Which countries see prices in which currency, each market with its countries.
+   * Markets come by name, with the market for everywhere else last. A country in no
+   * market sees that market’s currency, or the shop’s own when there is none.
+   *
+   * `GET /api/v1/stores/{storeId}/markets`, with `stores:read`.
+   */
+  listMarkets(input: { storeId: string }): Promise<ListMarketsResponse>;
+
+  /**
+   * Create a market.
+   *
+   * Shoppers in its countries see prices in its currency. A currency the shop does
+   * not sell in is `bad_request`, because they would see no prices. A country
+   * already in another market is `conflict`. A shop has at most one market with
+   * `isDefault`, and asking for a second is `conflict`.
+   *
+   * `POST /api/v1/stores/{storeId}/markets`, with `stores:write`.
+   */
+  createMarket(input: { storeId: string; body: CreateMarketBody }): Promise<CreateMarketResponse>;
+
+  /**
+   * Delete a market.
+   *
+   * From the next visit, shoppers in its countries see the currency of the market
+   * for everywhere else, or the shop’s own currency when there is none. A market
+   * this shop does not have is `not_found`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/markets/{marketId}`, with `stores:write`.
+   */
+  deleteMarket(input: { storeId: string; marketId: string }): Promise<DeleteMarketResponse>;
 
   /**
    * List orders.
@@ -1235,6 +3058,23 @@ export interface ApiClient {
     storeId: string;
     sessionId: string;
   }): Promise<RenewPaymentAuthenticationLinkResponse>;
+
+  /**
+   * Advice on orders waiting for approval.
+   *
+   * For each order an AI agent placed that waits in `manual_review`, what the shop
+   * suggests (`approve`, `look` or `decline`) and the facts behind it, newest first,
+   * at most fifty. Worked out by fixed rules from the agent’s record here and at
+   * other shops, why it was held, and the buyer’s history; never by a model, and
+   * never a decision. `sentence` says it in English. Deciding is
+   * `decideOrderApproval`.
+   *
+   * `GET /api/v1/stores/{storeId}/orders/approvals`, with `orders:read`.
+   */
+  listHeldOrderAdvice(input: {
+    storeId: string;
+    query?: ListHeldOrderAdviceQuery;
+  }): Promise<ListHeldOrderAdviceResponse>;
 
   /**
    * Approve or reject a held order.
@@ -1555,6 +3395,20 @@ export interface ApiClient {
   }): Promise<CreateReturnReasonResponse>;
 
   /**
+   * List return reasons.
+   *
+   * The reasons a shopper can pick from, in the order they are shown. A new shop is
+   * given the standard set the first time this is read. Also open to `returns:read`,
+   * a permission for the shop front, which never sees the archived ones.
+   *
+   * `GET /api/v1/stores/{storeId}/return-reasons`, with `orders:read`.
+   */
+  listReturnReasons(input: {
+    storeId: string;
+    query?: ListReturnReasonsQuery;
+  }): Promise<ListReturnReasonsResponse>;
+
+  /**
    * Take back a despatch.
    *
    * For a parcel recorded and never really sent. Units go back to the shelves they
@@ -1627,6 +3481,27 @@ export interface ApiClient {
    * `DELETE /api/v1/stores/{storeId}/orders/{orderId}/hold`, with `orders:write`.
    */
   releaseOrderHold(input: { storeId: string; orderId: string }): Promise<ReleaseOrderHoldResponse>;
+
+  /**
+   * Put an order away.
+   *
+   * Takes the order off the list `listOrders` gives, unless `queue` is `archived` or
+   * a `search` names it. Nothing else changes: it can still be refunded, returned
+   * and edited, and the shopper is not told. An order already put away is left as it
+   * is.
+   *
+   * `POST /api/v1/stores/{storeId}/orders/{orderId}/archive`, with `orders:write`.
+   */
+  archiveOrder(input: { storeId: string; orderId: string }): Promise<ArchiveOrderResponse>;
+
+  /**
+   * Bring an order back onto the list.
+   *
+   * Undoes `archiveOrder`. An order that was not put away is left as it is.
+   *
+   * `DELETE /api/v1/stores/{storeId}/orders/{orderId}/archive`, with `orders:write`.
+   */
+  unarchiveOrder(input: { storeId: string; orderId: string }): Promise<UnarchiveOrderResponse>;
 
   /**
    * List the tags a shop’s orders carry.
@@ -1705,11 +3580,13 @@ export interface ApiClient {
    *
    * Refunds all or part of an order, everything still refundable when `amount` is
    * left out. A card payment is refunded to the card; an order on account or paid
-   * with credit is recorded as refunded with nothing sent. Refused for an order
-   * imported from another platform, one paid in stablecoins, one whose payment has
-   * not completed, and an amount past what is left. Emits `order.refunded.v1`. Send
-   * an `Idempotency-Key` header to make a retry safe: a second request with the same
-   * key answers what the first did.
+   * with credit is recorded as refunded with nothing sent. With `to` set to
+   * `store_credit` the whole amount goes on the buyer’s account as store credit
+   * instead and nothing is sent to the card. Refused for an order imported from
+   * another platform, one paid in stablecoins, and one whose payment has not
+   * completed, unless it goes back as store credit; and for an amount past what is
+   * left. Emits `order.refunded.v1`. Send an `Idempotency-Key` header to make a
+   * retry safe: a second request with the same key answers what the first did.
    *
    * `POST /api/v1/stores/{storeId}/orders/{orderId}/refunds`, with `orders:write`.
    */
@@ -1745,6 +3622,903 @@ export interface ApiClient {
     orderId: string;
     body?: RequestReturnBody;
   }): Promise<RequestReturnResponse>;
+
+  /**
+   * List returns.
+   *
+   * The shop’s returns across every order, newest first. Returns waiting for a
+   * decision (`status=requested`) and returns still owed a replacement
+   * (`replacement=owed`) come oldest first instead, because those are queues.
+   *
+   * `GET /api/v1/stores/{storeId}/returns`, with `orders:read`.
+   */
+  listReturns(input: { storeId: string; query?: ListReturnsQuery }): Promise<ListReturnsResponse>;
+
+  /**
+   * Get a return.
+   *
+   * One return with its lines and reason, and in `refundability` what it can be
+   * settled with: money back, store credit or an exchange.
+   *
+   * `GET /api/v1/stores/{storeId}/returns/{returnId}`, with `orders:read`.
+   */
+  getReturn(input: { storeId: string; returnId: string }): Promise<GetReturnResponse>;
+
+  /**
+   * Approve, decline, cancel or mark a return as sent.
+   *
+   * Moves a return on by `status`. `approved` takes a return still waiting and emits
+   * `return.approved.v1`. `declined` needs `declineReason`, emails it to the shopper
+   * and emits `return.declined.v1`. `canceled` withdraws it, but not once any of its
+   * goods have arrived, and `in_transit` says the shopper has posted it (only once
+   * approved). Declining or cancelling gives the units back so they can be returned
+   * again. A step the return cannot take is refused with 409. Use the receipt call
+   * to record what arrived. Cancelling and marking as sent are also open to
+   * `returns:write`, a permission for the shop front.
+   *
+   * `PATCH /api/v1/stores/{storeId}/returns/{returnId}`, with `orders:write`.
+   */
+  decideReturn(input: {
+    storeId: string;
+    returnId: string;
+    body?: DecideReturnBody;
+  }): Promise<DecideReturnResponse>;
+
+  /**
+   * Record what arrived.
+   *
+   * Records how many of each line came back, which may differ from what was
+   * approved. Only lines marked `restock` go back on the shelf; `damaged` and
+   * `quarantine` are noted and leave stock alone. A line that would go past what was
+   * approved is skipped. Refused with 409 unless the return is approved, posted or
+   * partly received, and when every quantity is 0. Emits `return.received.v1`. Send
+   * an `Idempotency-Key` header to make a retry safe: a second request with the same
+   * key answers what the first did.
+   *
+   * `POST /api/v1/stores/{storeId}/returns/{returnId}/receipt`, with `orders:write`.
+   */
+  receiveReturn(input: {
+    storeId: string;
+    returnId: string;
+    body?: ReceiveReturnBody;
+  }): Promise<ReceiveReturnResponse>;
+
+  /**
+   * Settle a return.
+   *
+   * Settles a received return as `refund` (money goes back the way it was paid),
+   * `store_credit`, or `exchange` (the value becomes store credit for a replacement
+   * chosen next). The amount is what arrived, less any restocking fee, unless
+   * `amount` says otherwise. Credit and exchange need a customer on the order.
+   * Refused with 409 before anything arrives and once settled. Emits
+   * `return.resolved.v1`. Send an `Idempotency-Key` header to make a retry safe: a
+   * second request with the same key answers what the first did.
+   *
+   * `POST /api/v1/stores/{storeId}/returns/{returnId}/resolve`, with `orders:write`.
+   */
+  resolveReturn(input: {
+    storeId: string;
+    returnId: string;
+    body?: ResolveReturnBody;
+  }): Promise<ResolveReturnResponse>;
+
+  /**
+   * Get a return’s replacement.
+   *
+   * For a return settled as an exchange: what it could be swapped for, the basket
+   * holding the choice and what is left to pay, or the order it became. With only
+   * `orders:read` you see the stage and the order, not the choices or the basket. An
+   * order the shopper placed from the basket is linked to the return when this is
+   * read. Refused with type `return_not_an_exchange` for any other return.
+   *
+   * `GET /api/v1/stores/{storeId}/returns/{returnId}/exchange`, with `orders:read`.
+   */
+  getReturnReplacement(input: {
+    storeId: string;
+    returnId: string;
+  }): Promise<GetReturnReplacementResponse>;
+
+  /**
+   * Choose a return’s replacement.
+   *
+   * Puts one version, and how many, in the return’s replacement basket, or changes
+   * what it holds. Delivery is set the way the first order went, or the cheapest,
+   * and store credit from this return is applied (never more than the return gave).
+   * Sending the same choice twice leaves one basket. Refused with type
+   * `replacement_already_placed` once it is an order.
+   *
+   * `PUT /api/v1/stores/{storeId}/returns/{returnId}/exchange`, with `orders:write`.
+   */
+  chooseReturnReplacement(input: {
+    storeId: string;
+    returnId: string;
+    body: ChooseReturnReplacementBody;
+  }): Promise<ChooseReturnReplacementResponse>;
+
+  /**
+   * Place a return’s replacement.
+   *
+   * Turns the replacement basket into an order when no card is needed: nothing is
+   * left to pay, or the rest goes on the shopper’s account and is billed. Stock is
+   * held and store credit is spent. Send back the basket as you last read it; if it
+   * has changed since, nothing is placed (type `replacement_changed_meanwhile`).
+   * Refused with type `replacement_needs_shopper` when the shopper must pay or
+   * finish it, `no_replacement_chosen`, `replacement_already_placed`, or
+   * `replacement_not_placed` when stock or credit ran out. Send an `Idempotency-Key`
+   * header to make a retry safe: a second request with the same key answers what the
+   * first did.
+   *
+   * `POST /api/v1/stores/{storeId}/returns/{returnId}/exchange/place`, with
+   * `orders:write`.
+   */
+  placeReturnReplacement(input: {
+    storeId: string;
+    returnId: string;
+    body: PlaceReturnReplacementBody;
+  }): Promise<PlaceReturnReplacementResponse>;
+
+  /**
+   * Change a return reason.
+   *
+   * Changes how a reason reads, where it is listed and what it does to delivery and
+   * the restocking fee. `archived: true` stops offering it, and returns already
+   * filed under it keep it. The `code` cannot be changed. Fields left out stay as
+   * they are.
+   *
+   * `PATCH /api/v1/stores/{storeId}/return-reasons/{reasonId}`, with `orders:write`.
+   */
+  updateReturnReason(input: {
+    storeId: string;
+    reasonId: string;
+    body?: UpdateReturnReasonBody;
+  }): Promise<UpdateReturnReasonResponse>;
+
+  /**
+   * Start a basket.
+   *
+   * Opens an empty basket, which lapses after a week with no change. Send `{}` for a
+   * plain one. Refused with type `store_suspended` at a suspended shop. Also open to
+   * `checkout:write`, a permission for the shop front, which cannot name a customer.
+   *
+   * `POST /api/v1/stores/{storeId}/checkout`, with `orders:write`.
+   */
+  createCheckoutSession(input: {
+    storeId: string;
+    body: CreateCheckoutSessionBody;
+  }): Promise<CreateCheckoutSessionResponse>;
+
+  /**
+   * Get a basket.
+   *
+   * The basket as stored, with its lines. It is not priced again. A basket that
+   * names a customer is found only with `orders:write`; with `orders:read` alone it
+   * answers as not found. Also open to `checkout:read`, a permission for the shop
+   * front.
+   *
+   * `GET /api/v1/stores/{storeId}/checkout/{sessionId}`, with `orders:read`.
+   */
+  getCheckoutSession(input: {
+    storeId: string;
+    sessionId: string;
+  }): Promise<GetCheckoutSessionResponse>;
+
+  /**
+   * Change a basket.
+   *
+   * Sets the buyer, the address, a discount code and the delivery choice, in that
+   * order, and prices the basket again after each. Each change is saved as it goes,
+   * so if a later one is refused the earlier ones stay. A body with none of them is
+   * refused with 400. A code that does not work is refused with 400, and so is a
+   * delivery choice that was not offered. Also open to `checkout:write`, a
+   * permission for the shop front.
+   *
+   * `PATCH /api/v1/stores/{storeId}/checkout/{sessionId}`, with `orders:write`.
+   */
+  updateCheckoutSession(input: {
+    storeId: string;
+    sessionId: string;
+    body: UpdateCheckoutSessionBody;
+  }): Promise<UpdateCheckoutSessionResponse>;
+
+  /**
+   * Cancel a basket.
+   *
+   * Ends a basket so it can no longer be changed or placed. Refused with 409 when
+   * the basket can no longer change, such as once it is placed or waiting on a
+   * quote. Also open to `checkout:write`, a permission for the shop front.
+   *
+   * `DELETE /api/v1/stores/{storeId}/checkout/{sessionId}`, with `orders:write`.
+   */
+  cancelCheckoutSession(input: {
+    storeId: string;
+    sessionId: string;
+  }): Promise<CancelCheckoutSessionResponse>;
+
+  /**
+   * Add to a basket.
+   *
+   * Adds a version of a product, or adds to how many there are if the basket already
+   * holds it. Prices the basket again. Refused with type `variant_not_purchasable`
+   * when it is not for sale or has run out. Once a buyer has accepted a quote, only
+   * `orders:write` may change its lines. Also open to `checkout:write`, a permission
+   * for the shop front.
+   *
+   * `POST /api/v1/stores/{storeId}/checkout/{sessionId}/items`, with `orders:write`.
+   */
+  addCheckoutItem(input: {
+    storeId: string;
+    sessionId: string;
+    body: AddCheckoutItemBody;
+  }): Promise<AddCheckoutItemResponse>;
+
+  /**
+   * Change how many of a line.
+   *
+   * Sets a line to this many and prices the basket again. 0 takes the line out.
+   * Refused with type `variant_not_purchasable` when there are not enough left. Also
+   * open to `checkout:write`, a permission for the shop front.
+   *
+   * `PATCH /api/v1/stores/{storeId}/checkout/{sessionId}/items/{itemId}`, with
+   * `orders:write`.
+   */
+  setCheckoutItemQuantity(input: {
+    storeId: string;
+    sessionId: string;
+    itemId: string;
+    body: SetCheckoutItemQuantityBody;
+  }): Promise<SetCheckoutItemQuantityResponse>;
+
+  /**
+   * Take a line out of a basket.
+   *
+   * Takes the line out and prices the basket again. Answers with the basket. Also
+   * open to `checkout:write`, a permission for the shop front.
+   *
+   * `DELETE /api/v1/stores/{storeId}/checkout/{sessionId}/items/{itemId}`, with
+   * `orders:write`.
+   */
+  removeCheckoutItem(input: {
+    storeId: string;
+    sessionId: string;
+    itemId: string;
+  }): Promise<RemoveCheckoutItemResponse>;
+
+  /**
+   * Place a basket as an order.
+   *
+   * Prices the basket once more, then places it as an order and asks for the money.
+   * A basket with nothing to pay is confirmed at once, and one on an account with
+   * terms is billed. Otherwise the order waits for a card, and `payment` holds what
+   * a browser needs to take it. If the price moved, nothing is placed and it is
+   * refused with type `basket_repriced`. Calling twice is safe: the second call
+   * answers the order the first made. Also open to `checkout:write`, a permission
+   * for the shop front.
+   *
+   * `POST /api/v1/stores/{storeId}/checkout/{sessionId}/complete`, with
+   * `orders:write`.
+   */
+  completeCheckoutSession(input: {
+    storeId: string;
+    sessionId: string;
+  }): Promise<CompleteCheckoutSessionResponse>;
+
+  /**
+   * List subscriptions.
+   *
+   * A page of the shop’s subscriptions, newest first, each with what it sends and
+   * the card it uses. `meta.total` counts every one that matches. Keys for the shop
+   * front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/subscriptions`, with `subscriptions:read`.
+   */
+  listSubscriptions(input: {
+    storeId: string;
+    query?: ListSubscriptionsQuery;
+  }): Promise<ListSubscriptionsResponse>;
+
+  /**
+   * Get subscription figures.
+   *
+   * How many subscriptions are running, paused or stopped, how many people left in
+   * the window and why, and what a month of them is worth in each currency. Counts
+   * only, with no shoppers named, so it needs `analytics:read` and not a
+   * subscription permission. Keys for the shop front and for AI shoppers are refused
+   * with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/subscriptions/health`, with `analytics:read`.
+   */
+  getSubscriptionHealth(input: {
+    storeId: string;
+    query?: GetSubscriptionHealthQuery;
+  }): Promise<GetSubscriptionHealthResponse>;
+
+  /**
+   * Get a subscription.
+   *
+   * One subscription, with what it sends and the card it uses. Keys for the shop
+   * front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/subscriptions/{subscriptionId}`, with
+   * `subscriptions:read`.
+   */
+  getSubscription(input: {
+    storeId: string;
+    subscriptionId: string;
+  }): Promise<GetSubscriptionResponse>;
+
+  /**
+   * Cancel a subscription.
+   *
+   * Ends it now, and nothing more is charged or sent. Refused with `conflict` while
+   * deliveries the shopper agreed to are still owed, unless `overrideCommitment` is
+   * true. One that has already ended comes back as it is. Emits
+   * `subscription.canceled.v1` with the reason. Keys for the shop front and for AI
+   * shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `DELETE /api/v1/stores/{storeId}/subscriptions/{subscriptionId}`, with
+   * `subscriptions:write`.
+   */
+  cancelSubscription(input: {
+    storeId: string;
+    subscriptionId: string;
+    body?: CancelSubscriptionBody;
+  }): Promise<CancelSubscriptionResponse>;
+
+  /**
+   * List a subscription’s charge attempts.
+   *
+   * Each try at charging a renewal, the latest first, up to 100. Says why a refused
+   * one was refused. Keys for the shop front and for AI shoppers are refused with
+   * `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/attempts`, with
+   * `subscriptions:read`.
+   */
+  listSubscriptionBillingAttempts(input: {
+    storeId: string;
+    subscriptionId: string;
+  }): Promise<ListSubscriptionBillingAttemptsResponse>;
+
+  /**
+   * Replace what a subscription sends.
+   *
+   * The body is the whole list of what to send each time, 1 to 50 lines; anything
+   * not in it stops being sent. Versions from another shop are skipped. Refused with
+   * `conflict` once it has ended. Emits `subscription.updated.v1`. Keys for the shop
+   * front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `PUT /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/lines`, with
+   * `subscriptions:write`.
+   */
+  setSubscriptionLines(input: {
+    storeId: string;
+    subscriptionId: string;
+    body: SetSubscriptionLinesBody;
+  }): Promise<SetSubscriptionLinesResponse>;
+
+  /**
+   * Pause a subscription.
+   *
+   * Stops renewals. With `until`, it starts again by itself within the hour after
+   * that time; without, it waits until someone resumes it. One already paused comes
+   * back as it is, with its date unchanged. Refused with `bad_request` when `until`
+   * has passed and with `conflict` once it has ended. Emits
+   * `subscription.paused.v1`. Keys for the shop front and for AI shoppers are
+   * refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/pause`, with
+   * `subscriptions:write`.
+   */
+  pauseSubscription(input: {
+    storeId: string;
+    subscriptionId: string;
+    body?: PauseSubscriptionBody;
+  }): Promise<PauseSubscriptionResponse>;
+
+  /**
+   * Resume a subscription.
+   *
+   * Starts a paused or stopped subscription again. The next renewal is the first
+   * date on its own schedule after now, and the ones it missed are neither charged
+   * nor sent. One already running comes back as it is. Refused with `conflict` when
+   * it has no card or has ended. Emits `subscription.resumed.v1`. Keys for the shop
+   * front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/resume`, with
+   * `subscriptions:write`.
+   */
+  resumeSubscription(input: {
+    storeId: string;
+    subscriptionId: string;
+  }): Promise<ResumeSubscriptionResponse>;
+
+  /**
+   * Skip the next delivery.
+   *
+   * Moves the next renewal on by one step of its schedule. Nothing is charged for
+   * the one skipped. Refused with `conflict` unless it is running. Emits
+   * `subscription.skipped.v1`. Keys for the shop front and for AI shoppers are
+   * refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/skip`, with
+   * `subscriptions:write`.
+   */
+  skipSubscriptionDelivery(input: {
+    storeId: string;
+    subscriptionId: string;
+  }): Promise<SkipSubscriptionDeliveryResponse>;
+
+  /**
+   * Move the next delivery.
+   *
+   * Sets when the next renewal is charged and sent. For a monthly one, later
+   * renewals move to the same day of the month. A date that has passed, or one that
+   * cannot be read, is `bad_request`. Refused with `conflict` unless it is running.
+   * Emits `subscription.updated.v1`. Keys for the shop front and for AI shoppers are
+   * refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/reschedule`, with
+   * `subscriptions:write`.
+   */
+  rescheduleSubscription(input: {
+    storeId: string;
+    subscriptionId: string;
+    body: RescheduleSubscriptionBody;
+  }): Promise<RescheduleSubscriptionResponse>;
+
+  /**
+   * Change a subscription’s card.
+   *
+   * Charges renewals to another card the same shopper has saved. A card that is not
+   * theirs is refused with `not_found`. When the last charge was refused, this also
+   * starts it again, next due on its schedule after now, and emits
+   * `subscription.resumed.v1`; otherwise it emits `subscription.updated.v1`. Refused
+   * with `conflict` once it has ended. Keys for the shop front and for AI shoppers
+   * are refused with `forbidden`, whatever they hold.
+   *
+   * `PUT /api/v1/stores/{storeId}/subscriptions/{subscriptionId}/payment-method`,
+   * with `subscriptions:write`.
+   */
+  setSubscriptionPaymentMethod(input: {
+    storeId: string;
+    subscriptionId: string;
+    body: SetSubscriptionPaymentMethodBody;
+  }): Promise<SetSubscriptionPaymentMethodResponse>;
+
+  /**
+   * List subscription offers.
+   *
+   * Every offer the shop sells on a schedule, by name, with its plans and how many
+   * products carry it. Not paged. Keys for the shop front and for AI shoppers are
+   * refused with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/selling-plan-groups`, with `subscriptions:read`.
+   */
+  listSellingPlanGroups(input: {
+    storeId: string;
+    query?: ListSellingPlanGroupsQuery;
+  }): Promise<ListSellingPlanGroupsResponse>;
+
+  /**
+   * Create a subscription offer.
+   *
+   * Makes an offer with 1 to 12 plans and, if given, puts it on up to 500 products.
+   * With no `slug`, one is made from the name. Refused with `conflict` when another
+   * offer in the shop has that slug. Products from another shop are skipped. Keys
+   * for the shop front and for AI shoppers are refused with `forbidden`, whatever
+   * they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/selling-plan-groups`, with `subscriptions:write`.
+   */
+  createSellingPlanGroup(input: {
+    storeId: string;
+    body: CreateSellingPlanGroupBody;
+  }): Promise<CreateSellingPlanGroupResponse>;
+
+  /**
+   * Get a subscription offer.
+   *
+   * One offer, retired or not, with its plans and the id of every product that
+   * carries it. List its products for their names. Keys for the shop front and for
+   * AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/selling-plan-groups/{groupId}`, with
+   * `subscriptions:read`.
+   */
+  getSellingPlanGroup(input: {
+    storeId: string;
+    groupId: string;
+  }): Promise<GetSellingPlanGroupResponse>;
+
+  /**
+   * Rename a subscription offer.
+   *
+   * Changes its name, the only thing that can change here. Answers the offer alone,
+   * without its plans or products. Keys for the shop front and for AI shoppers are
+   * refused with `forbidden`, whatever they hold.
+   *
+   * `PATCH /api/v1/stores/{storeId}/selling-plan-groups/{groupId}`, with
+   * `subscriptions:write`.
+   */
+  updateSellingPlanGroup(input: {
+    storeId: string;
+    groupId: string;
+    body: UpdateSellingPlanGroupBody;
+  }): Promise<UpdateSellingPlanGroupResponse>;
+
+  /**
+   * Retire a subscription offer.
+   *
+   * Stops selling it: it is taken off every product and kept as retired.
+   * Subscriptions already signed up under it go on as before. Keys for the shop
+   * front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `DELETE /api/v1/stores/{storeId}/selling-plan-groups/{groupId}`, with
+   * `subscriptions:write`.
+   */
+  archiveSellingPlanGroup(input: {
+    storeId: string;
+    groupId: string;
+  }): Promise<ArchiveSellingPlanGroupResponse>;
+
+  /**
+   * Add a plan to an offer.
+   *
+   * Adds one more choice to an offer, such as every 2 weeks at 5% off. Keys for the
+   * shop front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/selling-plan-groups/{groupId}/plans`, with
+   * `subscriptions:write`.
+   */
+  addSellingPlan(input: {
+    storeId: string;
+    groupId: string;
+    body: AddSellingPlanBody;
+  }): Promise<AddSellingPlanResponse>;
+
+  /**
+   * List the products on an offer.
+   *
+   * A page of the products that carry an offer, by name. `meta.total` counts those
+   * that match `search`, across every page. Keys for the shop front and for AI
+   * shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `GET /api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products`, with
+   * `subscriptions:read`.
+   */
+  listSellingPlanGroupProducts(input: {
+    storeId: string;
+    groupId: string;
+    query?: ListSellingPlanGroupProductsQuery;
+  }): Promise<ListSellingPlanGroupProductsResponse>;
+
+  /**
+   * Put an offer on more products.
+   *
+   * Adds the offer to the products named and leaves every other product as it was. A
+   * product that already carries it is left alone. Keys for the shop front and for
+   * AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `POST /api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products`, with
+   * `subscriptions:write`.
+   */
+  addSellingPlanGroupProducts(input: {
+    storeId: string;
+    groupId: string;
+    body: AddSellingPlanGroupProductsBody;
+  }): Promise<AddSellingPlanGroupProductsResponse>;
+
+  /**
+   * Replace the products on an offer.
+   *
+   * Makes the products named the whole list: every product left out loses the offer,
+   * and an empty list takes it off all of them. Send it only when you hold the full
+   * list; otherwise add or remove one at a time. Products from another shop are
+   * skipped, and an id that is not a product id is `validation_failed`. Keys for the
+   * shop front and for AI shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `PUT /api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products`, with
+   * `subscriptions:write`.
+   */
+  setSellingPlanGroupProducts(input: {
+    storeId: string;
+    groupId: string;
+    body: SetSellingPlanGroupProductsBody;
+  }): Promise<SetSellingPlanGroupProductsResponse>;
+
+  /**
+   * Take an offer off a product.
+   *
+   * Takes the offer off one product. Every other product keeps it. Answers the same
+   * whether or not the product carried it. Keys for the shop front and for AI
+   * shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `DELETE
+   * /api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products/{productId}`,
+   * with `subscriptions:write`.
+   */
+  removeSellingPlanGroupProduct(input: {
+    storeId: string;
+    groupId: string;
+    productId: string;
+  }): Promise<RemoveSellingPlanGroupProductResponse>;
+
+  /**
+   * Update a plan.
+   *
+   * Changes only the fields sent. Only new subscribers get the new terms;
+   * subscriptions already signed up keep theirs. Keys for the shop front and for AI
+   * shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `PATCH /api/v1/stores/{storeId}/selling-plans/{planId}`, with
+   * `subscriptions:write`.
+   */
+  updateSellingPlan(input: {
+    storeId: string;
+    planId: string;
+    body: UpdateSellingPlanBody;
+  }): Promise<UpdateSellingPlanResponse>;
+
+  /**
+   * Retire a plan.
+   *
+   * Stops offering one choice and keeps it as retired. Refused with `conflict` when
+   * it is the offer’s only plan left: retire the whole offer instead. Subscriptions
+   * already signed up under it go on as before. Keys for the shop front and for AI
+   * shoppers are refused with `forbidden`, whatever they hold.
+   *
+   * `DELETE /api/v1/stores/{storeId}/selling-plans/{planId}`, with
+   * `subscriptions:write`.
+   */
+  archiveSellingPlan(input: {
+    storeId: string;
+    planId: string;
+  }): Promise<ArchiveSellingPlanResponse>;
+
+  /**
+   * List trade accounts.
+   *
+   * The shop’s trade accounts by name, a page at a time. `meta.summary` counts the
+   * whole shop whatever was searched for: its accounts, the people who buy on them,
+   * and the accounts waiting to be let in.
+   *
+   * `GET /api/v1/stores/{storeId}/companies`, with `companies:read`.
+   */
+  listCompanies(input: {
+    storeId: string;
+    query?: ListCompaniesQuery;
+  }): Promise<ListCompaniesResponse>;
+
+  /**
+   * Create a trade account.
+   *
+   * Makes a trade account, `active` unless `status` says otherwise. With no `slug`,
+   * one is made from the name. Refused with `conflict` when another account in the
+   * shop has that slug. Emits `company.created.v1`.
+   *
+   * `POST /api/v1/stores/{storeId}/companies`, with `companies:write`.
+   */
+  createCompany(input: {
+    storeId: string;
+    body: CreateCompanyBody;
+  }): Promise<CreateCompanyResponse>;
+
+  /**
+   * Get a trade account.
+   *
+   * One trade account, with the people who buy on it.
+   *
+   * `GET /api/v1/stores/{storeId}/companies/{companyId}`, with `companies:read`.
+   */
+  getCompany(input: { storeId: string; companyId: string }): Promise<GetCompanyResponse>;
+
+  /**
+   * Update a trade account.
+   *
+   * Changes the fields sent and leaves the others alone. Refused with `conflict`
+   * when the new slug is taken. Emits `company.updated.v1`, naming the fields that
+   * changed.
+   *
+   * `PATCH /api/v1/stores/{storeId}/companies/{companyId}`, with `companies:write`.
+   */
+  updateCompany(input: {
+    storeId: string;
+    companyId: string;
+    body?: UpdateCompanyBody;
+  }): Promise<UpdateCompanyResponse>;
+
+  /**
+   * Archive a trade account.
+   *
+   * Sets `status` to `archived` and keeps the account, because orders were placed on
+   * it. Its buyers pay the shop’s own prices from now on. It also sets `taxExempt`
+   * to `false`, as a change that leaves it out does. Emits `company.updated.v1`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/companies/{companyId}`, with `companies:write`.
+   */
+  archiveCompany(input: { storeId: string; companyId: string }): Promise<ArchiveCompanyResponse>;
+
+  /**
+   * List the people who buy on a trade account.
+   *
+   * Everybody on the account, by email.
+   *
+   * `GET /api/v1/stores/{storeId}/companies/{companyId}/buyers`, with
+   * `companies:read`.
+   */
+  listCompanyBuyers(input: {
+    storeId: string;
+    companyId: string;
+  }): Promise<ListCompanyBuyersResponse>;
+
+  /**
+   * Put a customer on a trade account.
+   *
+   * Finds the shop’s customer with this email and lets them buy on the account.
+   * Someone already on it just gets the new `role`. Refused with `bad_request` when
+   * no customer has the email, and with `conflict` when they already buy for another
+   * account (a person buys for one at most). Emits `company_buyer.added.v1`.
+   *
+   * `POST /api/v1/stores/{storeId}/companies/{companyId}/buyers`, with
+   * `companies:write`.
+   */
+  addCompanyBuyer(input: {
+    storeId: string;
+    companyId: string;
+    body: AddCompanyBuyerBody;
+  }): Promise<AddCompanyBuyerResponse>;
+
+  /**
+   * Take a customer off a trade account.
+   *
+   * They stop buying on the account. The customer and their past orders stay.
+   * Refused with `not_found` when they are not on it. Emits
+   * `company_buyer.removed.v1`.
+   *
+   * `DELETE /api/v1/stores/{storeId}/companies/{companyId}/buyers/{customerId}`,
+   * with `companies:write`.
+   */
+  removeCompanyBuyer(input: {
+    storeId: string;
+    companyId: string;
+    customerId: string;
+  }): Promise<RemoveCompanyBuyerResponse>;
+
+  /**
+   * Set what a trade account pays.
+   *
+   * Points the account at a price list, or with a null `priceListId` back at the
+   * shop’s own prices. Uses `discounts:write` rather than the account permissions,
+   * because it decides a price. Refused with `not_found` when the account or the
+   * list is not in the shop.
+   *
+   * `PUT /api/v1/stores/{storeId}/companies/{companyId}/price-list`, with
+   * `discounts:write`.
+   */
+  setCompanyPriceList(input: {
+    storeId: string;
+    companyId: string;
+    body: SetCompanyPriceListBody;
+  }): Promise<SetCompanyPriceListResponse>;
+
+  /**
+   * List sent quotes.
+   *
+   * Quotes that are sent and not yet taken up, newest sent first. One the buyer
+   * turned down stays until it is changed or runs out, with `quoteDeclinedAt` set.
+   * One the buyer accepted leaves the list.
+   *
+   * `GET /api/v1/stores/{storeId}/quotes`, with `orders:read`.
+   */
+  listQuotes(input: { storeId: string; query?: ListQuotesQuery }): Promise<ListQuotesResponse>;
+
+  /**
+   * Start a quote.
+   *
+   * Opens an empty quote: a basket the shop builds for a buyer. Add goods with `POST
+   * /checkout/{sessionId}/items` and set the address and delivery with `PATCH
+   * /checkout/{sessionId}`, as for any basket. Name the customer so their trade
+   * account’s prices apply. Refused with `store_suspended` at a suspended shop, and
+   * `bad_request` when the customer is not in the shop.
+   *
+   * `POST /api/v1/stores/{storeId}/quotes`, with `orders:write`.
+   */
+  createQuote(input: { storeId: string; body?: CreateQuoteBody }): Promise<CreateQuoteResponse>;
+
+  /**
+   * Send a quote, or take it back to change it.
+   *
+   * `send` freezes the quote and answers with `token` this once; it is never shown
+   * again. The buyer opens `/quotes/{token}` on the shop’s web address to accept or
+   * turn it down. The link is emailed to the quote’s buyer (`emailSent` says whether
+   * it went); one with no address, or a shop with no web address a buyer can open,
+   * is not emailed, so pass the link on yourself. The offer stands for
+   * `expiresInDays`. Refused with `bad_request` when the quote is empty, `conflict`
+   * when it is already sent, accepted, placed, cancelled or run out, and `not_found`
+   * when the id is not a quote of this shop’s (a basket started with `POST
+   * /quotes`). Emits `quote.sent.v1`. `revise` takes a sent quote back so it can be
+   * changed: its link stops working and `quoteVersion` goes up. Refused with
+   * `conflict` unless it was sent, and `not_found` when the id is not a quote of
+   * this shop’s. Any other `action` is refused with `bad_request`.
+   *
+   * `POST /api/v1/stores/{storeId}/quotes/{sessionId}`, with `orders:write`.
+   */
+  sendOrReviseQuote(input: {
+    storeId: string;
+    sessionId: string;
+    body?: SendOrReviseQuoteBody;
+  }): Promise<SendOrReviseQuoteResponse>;
+
+  /**
+   * Set an agreed price on a quote line.
+   *
+   * Takes an amount off one line, such as a price agreed on the phone, and prices
+   * the quote again. Never more than the line is worth; 0 takes it off. Refused with
+   * `conflict` once the quote is sent (take it back first), and once it is accepted,
+   * placed, cancelled or run out. Refused with `not_found` when the line is not on
+   * it, or the id is not a quote of this shop’s.
+   *
+   * `PATCH /api/v1/stores/{storeId}/quotes/{sessionId}/lines/{lineId}`, with
+   * `orders:write`.
+   */
+  setQuoteLineDiscount(input: {
+    storeId: string;
+    sessionId: string;
+    lineId: string;
+    body: SetQuoteLineDiscountBody;
+  }): Promise<SetQuoteLineDiscountResponse>;
+
+  /**
+   * Get the shop’s rules for agreeing prices.
+   *
+   * Whether the shop may agree a better price with an AI shopper on its own, and
+   * within what limits. A limit left out is no limit. A shop that never set this
+   * answers switched off. `meta.reasons` lists every reason a shop can allow.
+   *
+   * `GET /api/v1/stores/{storeId}/terms`, with `stores:read`.
+   */
+  getTermsMandate(input: { storeId: string }): Promise<GetTermsMandateResponse>;
+
+  /**
+   * List askings for a better price.
+   *
+   * Every time an AI shopper asked for a better price and what the shop answered,
+   * newest first, refusals included. The signed copy is left out; get one asking to
+   * see it. Uses `orders:read`, because it shows what the shop offered everybody.
+   *
+   * `GET /api/v1/stores/{storeId}/terms/offers`, with `orders:read`.
+   */
+  listTermsOffers(input: {
+    storeId: string;
+    query?: ListTermsOffersQuery;
+  }): Promise<ListTermsOffersResponse>;
+
+  /**
+   * Get one asking for a better price.
+   *
+   * One asking, with the shop’s signature and exactly what it signed. Also open to
+   * `checkout:read`, a permission for the shop front, but then only for an asking on
+   * a basket that caller may reach.
+   *
+   * `GET /api/v1/stores/{storeId}/terms/offers/{offerId}`, with `orders:read`.
+   */
+  getTermsOffer(input: { storeId: string; offerId: string }): Promise<GetTermsOfferResponse>;
+
+  /**
+   * Answer an asking that waits for a person.
+   *
+   * A `concessionMinor` of 0 turns it down. Any other amount (never more than the
+   * goods) becomes a signed offer, split across the lines, that stands for the
+   * shop’s offer time, and emits `terms.offered.v1`. Refused with `conflict` unless
+   * it is `escalated`, or when the basket has changed since it was asked.
+   *
+   * `PATCH /api/v1/stores/{storeId}/terms/offers/{offerId}`, with `orders:write`.
+   */
+  decideTermsOffer(input: {
+    storeId: string;
+    offerId: string;
+    body: DecideTermsOfferBody;
+  }): Promise<DecideTermsOfferResponse>;
 
   /**
    * Read the shop’s balance and payouts.
@@ -2048,6 +4822,442 @@ export interface ApiClient {
   }): Promise<ForgetCustomerMemoryResponse>;
 
   /**
+   * List discounts.
+   *
+   * A page of the shop’s discounts, newest first. Ended ones are left out unless
+   * `archived` is `1`.
+   *
+   * `GET /api/v1/stores/{storeId}/discounts`, with `discounts:read`.
+   */
+  listDiscounts(input: {
+    storeId: string;
+    query?: ListDiscountsQuery;
+  }): Promise<ListDiscountsResponse>;
+
+  /**
+   * Create a discount.
+   *
+   * Makes a code or an automatic discount. A `code` discount needs a code and an
+   * `automatic` one must not have one. `fixed_amount` needs a `currency`, a
+   * `percentage` value is at most 10000 (100%), it cannot end before it starts, and
+   * `buy_x_get_y` needs `buyQuantity`, `getQuantity` and `getDiscountBps`. `targets`
+   * become `target` rules on the discount. Refused with `conflict` when the code is
+   * already used in the shop.
+   *
+   * `POST /api/v1/stores/{storeId}/discounts`, with `discounts:write`.
+   */
+  createDiscount(input: {
+    storeId: string;
+    body: CreateDiscountBody;
+  }): Promise<CreateDiscountResponse>;
+
+  /**
+   * List every discount’s rules.
+   *
+   * Every rule on every discount in the shop, in one call. `meta.attributes` lists
+   * what a rule may ask about, where, and with which comparisons, so you can build a
+   * rule the shop will accept.
+   *
+   * `GET /api/v1/stores/{storeId}/discounts/rules`, with `discounts:read`.
+   */
+  listShopDiscountRules(input: { storeId: string }): Promise<ListShopDiscountRulesResponse>;
+
+  /**
+   * Get a discount.
+   *
+   * `GET /api/v1/stores/{storeId}/discounts/{discountId}`, with `discounts:read`.
+   */
+  getDiscount(input: { storeId: string; discountId: string }): Promise<GetDiscountResponse>;
+
+  /**
+   * Update a discount.
+   *
+   * Changes only the fields sent. The code, the kind and the value cannot change:
+   * any other field is ignored. To change those, end the discount and make a new
+   * one.
+   *
+   * `PATCH /api/v1/stores/{storeId}/discounts/{discountId}`, with `discounts:write`.
+   */
+  updateDiscount(input: {
+    storeId: string;
+    discountId: string;
+    body: UpdateDiscountBody;
+  }): Promise<UpdateDiscountResponse>;
+
+  /**
+   * End a discount.
+   *
+   * Stops the discount working and sets `archivedAt`. It is kept, because orders
+   * point to it. Hand its `updatedAt` to `restoreDiscount` to bring it back.
+   *
+   * `DELETE /api/v1/stores/{storeId}/discounts/{discountId}`, with
+   * `discounts:write`.
+   */
+  endDiscount(input: { storeId: string; discountId: string }): Promise<EndDiscountResponse>;
+
+  /**
+   * Bring back an ended discount.
+   *
+   * Undo for ending a discount. `updatedAt` is the one ending it answered with.
+   * Refused with `changed_since` when the discount was changed after it ended, so
+   * nobody else’s change is undone.
+   *
+   * `POST /api/v1/stores/{storeId}/discounts/{discountId}/restore`, with
+   * `discounts:write`.
+   */
+  restoreDiscount(input: {
+    storeId: string;
+    discountId: string;
+    body: RestoreDiscountBody;
+  }): Promise<RestoreDiscountResponse>;
+
+  /**
+   * List a discount’s rules.
+   *
+   * The rules that say who gets the discount and what it covers. No rules means any
+   * buyer, and the whole basket.
+   *
+   * `GET /api/v1/stores/{storeId}/discounts/{discountId}/rules`, with
+   * `discounts:read`.
+   */
+  listDiscountRules(input: {
+    storeId: string;
+    discountId: string;
+  }): Promise<ListDiscountRulesResponse>;
+
+  /**
+   * Set a discount’s rules.
+   *
+   * Replaces every rule on the discount at once. Sending no rules, or leaving
+   * `rules` out, removes them all. A rule that cannot work is refused with 422: an
+   * attribute in the wrong scope, a comparison it cannot be asked, a word where a
+   * number belongs, or more than one value for `gt`, `gte`, `lt` or `lte`.
+   *
+   * `PUT /api/v1/stores/{storeId}/discounts/{discountId}/rules`, with
+   * `discounts:write`.
+   */
+  setDiscountRules(input: {
+    storeId: string;
+    discountId: string;
+    body: SetDiscountRulesBody;
+  }): Promise<SetDiscountRulesResponse>;
+
+  /**
+   * List automations.
+   *
+   * Every automation in the shop that is not archived, newest first.
+   *
+   * `GET /api/v1/stores/{storeId}/automations`, with `automations:read`.
+   */
+  listAutomations(input: { storeId: string }): Promise<ListAutomationsResponse>;
+
+  /**
+   * Create an automation.
+   *
+   * Saves a new rule as a draft, version 1. It does nothing until a person switches
+   * it on in the admin. A rule core cannot accept is refused with 400 `bad_request`,
+   * and the message names every problem it found, each with where it is, such as
+   * `steps.0.id`.
+   *
+   * `POST /api/v1/stores/{storeId}/automations`, with `automations:write`.
+   */
+  createAutomation(input: {
+    storeId: string;
+    body: CreateAutomationBody;
+  }): Promise<CreateAutomationResponse>;
+
+  /**
+   * List ready made automations.
+   *
+   * The rules the platform can write for a shop, each by its `slug`, with what wakes
+   * it and the kinds of step it takes. The list is the same for every shop.
+   *
+   * `GET /api/v1/stores/{storeId}/automations/recipes`, with `automations:read`.
+   */
+  listAutomationRecipes(input: { storeId: string }): Promise<ListAutomationRecipesResponse>;
+
+  /**
+   * Add a ready made automation.
+   *
+   * Saves one of the platform’s ready made rules to the shop as a draft, just as if
+   * you had sent the rule yourself. A `slug` that names no ready made rule is
+   * refused with 400 `bad_request`.
+   *
+   * `POST /api/v1/stores/{storeId}/automations/recipes`, with `automations:write`.
+   */
+  installAutomationRecipe(input: {
+    storeId: string;
+    body: InstallAutomationRecipeBody;
+  }): Promise<InstallAutomationRecipeResponse>;
+
+  /**
+   * Get an automation.
+   *
+   * One automation, archived ones too, with its rule. While one is switched on,
+   * `recipe` is the version that runs, not a newer draft.
+   *
+   * `GET /api/v1/stores/{storeId}/automations/{automationId}`, with
+   * `automations:read`.
+   */
+  getAutomation(input: { storeId: string; automationId: string }): Promise<GetAutomationResponse>;
+
+  /**
+   * Save a new version of an automation.
+   *
+   * Saves the whole rule as the next draft version. Nothing that is running changes:
+   * a switched on automation goes on running its old version until a person switches
+   * it on again. An archived one is refused with 409 `conflict`. A rule core cannot
+   * accept is refused with 400 `bad_request`, and the message names every problem it
+   * found, each with where it is, such as `steps.0.id`.
+   *
+   * `PATCH /api/v1/stores/{storeId}/automations/{automationId}`, with
+   * `automations:write`.
+   */
+  saveAutomationDraft(input: {
+    storeId: string;
+    automationId: string;
+    body: SaveAutomationDraftBody;
+  }): Promise<SaveAutomationDraftResponse>;
+
+  /**
+   * Archive an automation.
+   *
+   * Takes it off the list so it stops running, and keeps its record of runs. There
+   * is no way to delete one. One already archived answers 404.
+   *
+   * `DELETE /api/v1/stores/{storeId}/automations/{automationId}`, with
+   * `automations:write`.
+   */
+  archiveAutomation(input: { storeId: string; automationId: string }): Promise<void>;
+
+  /**
+   * Pause an automation.
+   *
+   * Switches it off and leaves everything it has done in place. Runs already waiting
+   * stop at their next step. Takes no body, and an archived one answers 404.
+   *
+   * `POST /api/v1/stores/{storeId}/automations/{automationId}/pause`, with
+   * `automations:write`.
+   */
+  pauseAutomation(input: {
+    storeId: string;
+    automationId: string;
+  }): Promise<PauseAutomationResponse>;
+
+  /**
+   * List an automation’s runs.
+   *
+   * What it has done, newest first, with each step it reached and who it was about.
+   * An id that names no automation in the shop answers an empty list.
+   *
+   * `GET /api/v1/stores/{storeId}/automations/{automationId}/runs`, with
+   * `automations:read`.
+   */
+  listAutomationRuns(input: {
+    storeId: string;
+    automationId: string;
+    query?: ListAutomationRunsQuery;
+  }): Promise<ListAutomationRunsResponse>;
+
+  /**
+   * Get what an automation’s letters did.
+   *
+   * Every letter any run of it sent, whatever version: how many went, were
+   * delivered, opened and had a link pressed, and the orders placed within 7 days of
+   * pressing a link in one, by the same rule as a newsletter’s results. Revenue is
+   * after refunds, a figure for each currency, in minor units. An id that names no
+   * automation in the shop is a 404.
+   *
+   * `GET /api/v1/stores/{storeId}/automations/{automationId}/results`, with
+   * `automations:read`.
+   */
+  getAutomationResults(input: {
+    storeId: string;
+    automationId: string;
+  }): Promise<GetAutomationResultsResponse>;
+
+  /**
+   * Test an automation against the last month.
+   *
+   * Replays the last 30 days of the shop’s events through the version `GET` on the
+   * automation shows, and says what it would have done, sending nothing. The report
+   * is kept: to switch a version on, a person needs a test of it from the last 7
+   * days or has to say it was not tested. A schedule or manual rule cannot be
+   * replayed and answers `supported: false`, and nothing is kept.
+   *
+   * `POST /api/v1/stores/{storeId}/automations/{automationId}/backtest`, with
+   * `automations:read`.
+   */
+  backtestAutomation(input: {
+    storeId: string;
+    automationId: string;
+  }): Promise<BacktestAutomationResponse>;
+
+  /**
+   * Get an automation’s last test.
+   *
+   * The newest kept report for the version `GET` on the automation shows, without
+   * running another. Null when that version has not been tested.
+   *
+   * `GET /api/v1/stores/{storeId}/automations/{automationId}/backtest`, with
+   * `automations:read`.
+   */
+  getLatestAutomationBacktest(input: {
+    storeId: string;
+    automationId: string;
+  }): Promise<GetLatestAutomationBacktestResponse>;
+
+  /**
+   * List price lists.
+   *
+   * Every price list in the shop, lowest priority first, then by name. Retired lists
+   * are left out unless `archived` is `true`. Uses `discounts:read`.
+   *
+   * `GET /api/v1/stores/{storeId}/price-lists`, with `discounts:read`.
+   */
+  listPriceLists(input: {
+    storeId: string;
+    query?: ListPriceListsQuery;
+  }): Promise<ListPriceListsResponse>;
+
+  /**
+   * Create a price list.
+   *
+   * Makes a price list. With no `slug`, one is made from the name. Refused with
+   * `conflict` when another list in the shop has that slug. Point a trade account or
+   * customer group at it to have them pay its prices.
+   *
+   * `POST /api/v1/stores/{storeId}/price-lists`, with `discounts:write`.
+   */
+  createPriceList(input: {
+    storeId: string;
+    body: CreatePriceListBody;
+  }): Promise<CreatePriceListResponse>;
+
+  /**
+   * Get a price list.
+   *
+   * `GET /api/v1/stores/{storeId}/price-lists/{priceListId}`, with `discounts:read`.
+   */
+  getPriceList(input: { storeId: string; priceListId: string }): Promise<GetPriceListResponse>;
+
+  /**
+   * Update a price list.
+   *
+   * Changes only the fields sent; a field left out is left alone. With no body,
+   * nothing changes and the list comes back as it is. Refused with `conflict` when
+   * the new slug is taken.
+   *
+   * `PATCH /api/v1/stores/{storeId}/price-lists/{priceListId}`, with
+   * `discounts:write`.
+   */
+  updatePriceList(input: {
+    storeId: string;
+    priceListId: string;
+    body?: UpdatePriceListBody;
+  }): Promise<UpdatePriceListResponse>;
+
+  /**
+   * Retire a price list.
+   *
+   * Sets `archivedAt` and keeps the list, because orders were placed at its prices.
+   * Trade accounts and customer groups on it pay the shop’s own prices from now on.
+   * Nothing has to be moved first.
+   *
+   * `DELETE /api/v1/stores/{storeId}/price-lists/{priceListId}`, with
+   * `discounts:write`.
+   */
+  archivePriceList(input: {
+    storeId: string;
+    priceListId: string;
+  }): Promise<ArchivePriceListResponse>;
+
+  /**
+   * List a price list’s prices.
+   *
+   * With none of `limit`, `offset` or `productId`, every price on the list, with no
+   * `meta`. With any of them, a page in order by product name, with `meta.total`.
+   *
+   * `GET /api/v1/stores/{storeId}/price-lists/{priceListId}/prices`, with
+   * `discounts:read`.
+   */
+  listPriceListPrices(input: {
+    storeId: string;
+    priceListId: string;
+    query?: ListPriceListPricesQuery;
+  }): Promise<ListPriceListPricesResponse>;
+
+  /**
+   * Set prices on a price list.
+   *
+   * Sets up to 1000 prices in one call. A price is one variant, currency and
+   * `minQuantity`; sending one that exists replaces it, and an `amount` of null
+   * removes it. Prices not named are left alone. Refused with `bad_request`, writing
+   * nothing, when a variant is not in the shop.
+   *
+   * `PUT /api/v1/stores/{storeId}/price-lists/{priceListId}/prices`, with
+   * `discounts:write`.
+   */
+  setPriceListPrices(input: {
+    storeId: string;
+    priceListId: string;
+    body: SetPriceListPricesBody;
+  }): Promise<SetPriceListPricesResponse>;
+
+  /**
+   * List gift cards.
+   *
+   * A page of the shop’s gift cards, newest first, with how many match and what the
+   * shop still owes on them. Works with `orders:read` or `customers:read`.
+   *
+   * `GET /api/v1/stores/{storeId}/gift-cards`, with `orders:read`.
+   */
+  listGiftCards(input: {
+    storeId: string;
+    query?: ListGiftCardsQuery;
+  }): Promise<ListGiftCardsResponse>;
+
+  /**
+   * Issue a gift card.
+   *
+   * Makes a new card and answers with its `code`. This is the only time the code is
+   * ever sent: only a hash of it is kept, so it cannot be read again. Keep it or
+   * send it to the holder now. With no `currency`, the shop’s own is used.
+   *
+   * `POST /api/v1/stores/{storeId}/gift-cards`, with `orders:write`.
+   */
+  issueGiftCard(input: {
+    storeId: string;
+    body: IssueGiftCardBody;
+  }): Promise<IssueGiftCardResponse>;
+
+  /**
+   * Get a gift card.
+   *
+   * One card, with the entries its value made on a customer’s account. Works with
+   * `orders:read` or `customers:read`.
+   *
+   * `GET /api/v1/stores/{storeId}/gift-cards/{giftCardId}`, with `orders:read`.
+   */
+  getGiftCard(input: { storeId: string; giftCardId: string }): Promise<GetGiftCardResponse>;
+
+  /**
+   * Switch a gift card off or on.
+   *
+   * Switches a card off with `enabled: false`, and back on with anything else. A
+   * switched off card keeps its balance and cannot be spent. Switched back on, a
+   * card with nothing left is `redeemed`, not `active`. There is no way to delete a
+   * card.
+   *
+   * `PATCH /api/v1/stores/{storeId}/gift-cards/{giftCardId}`, with `orders:write`.
+   */
+  setGiftCardEnabled(input: {
+    storeId: string;
+    giftCardId: string;
+    body: SetGiftCardEnabledBody;
+  }): Promise<SetGiftCardEnabledResponse>;
+
+  /**
    * List metafield definitions.
    *
    * Every field the shop records, by kind of record and then position, the shop’s
@@ -2230,6 +5440,99 @@ export interface ApiClient {
   uploadAppAsset(input: { body: UploadAppAssetBody }): Promise<UploadAppAssetResponse>;
 
   /**
+   * List your A/B tests on this shop.
+   *
+   * Your app’s own tests on the shop that installed it, newest first. Tests the
+   * merchant made, and other apps’ tests, are never listed.
+   *
+   * `GET /api/v1/app/experiments`, with `experiments:read`.
+   */
+  listAppExperiments(): Promise<ListAppExperimentsResponse>;
+
+  /**
+   * Make an A/B test.
+   *
+   * Makes a test as a draft. The first variant is control and changes nothing; each
+   * other variant changes one thing its `surface` allows, checked against the shop
+   * as it is now. The shares add up to 10,000. Your release must declare the surface
+   * in `[experiments]`, and `prices = true` for a test that changes prices. Nothing
+   * changes on the shop front until you start it.
+   *
+   * `POST /api/v1/app/experiments`, with `experiments:write`.
+   */
+  createAppExperiment(input: {
+    body: CreateAppExperimentBody;
+  }): Promise<CreateAppExperimentResponse>;
+
+  /**
+   * Get one of your A/B tests.
+   *
+   * `GET /api/v1/app/experiments/{experimentId}`, with `experiments:read`.
+   */
+  getAppExperiment(input: { experimentId: string }): Promise<GetAppExperimentResponse>;
+
+  /**
+   * Change a draft A/B test.
+   *
+   * Replaces a test that has not started, whole. A test that has started cannot be
+   * changed, because that would move shoppers between variants mid test: end it and
+   * make another.
+   *
+   * `PUT /api/v1/app/experiments/{experimentId}`, with `experiments:write`.
+   */
+  updateAppExperiment(input: {
+    experimentId: string;
+    body: UpdateAppExperimentBody;
+  }): Promise<UpdateAppExperimentResponse>;
+
+  /**
+   * Start, pause, resume or end an A/B test.
+   *
+   * `action` is `start`, `pause`, `resume` or `end`. A shop runs at most two tests
+   * that change its pages at once. A test that changes prices starts only after a
+   * person at the shop confirmed the EU price rules. The shop front shows the change
+   * within about fifteen seconds. The merchant can pause or end your tests too.
+   *
+   * `POST /api/v1/app/experiments/{experimentId}/{action}`, with
+   * `experiments:write`.
+   */
+  changeAppExperiment(input: {
+    experimentId: string;
+    action: string;
+  }): Promise<ChangeAppExperimentResponse>;
+
+  /**
+   * See how one of your A/B tests is doing.
+   *
+   * Each variant’s shoppers, orders and ordering rate with its 95% interval, and
+   * each difference from control with its interval. It never names a winner: an
+   * interval that spans zero means this much data cannot tell the two apart.
+   *
+   * `GET /api/v1/app/experiments/{experimentId}/results`, with `experiments:read`.
+   */
+  getAppExperimentResults(input: {
+    experimentId: string;
+  }): Promise<GetAppExperimentResultsResponse>;
+
+  /**
+   * Set a product’s star rating.
+   *
+   * Your figures for one product on the shop that installed you: the average out of
+   * five and how many reviews it is over. Send a count of 0 to clear them. The shop
+   * shows them only when its merchant chose your app as where its star ratings come
+   * from; then the product page’s structured data carries them as its
+   * `aggregateRating`, within about a minute. Show the reviews themselves on the
+   * page too, in a block of your own, since search engines expect the stars and the
+   * reviews they summarise to be on the same page.
+   *
+   * `PUT /api/v1/app/products/{productId}/rating`, with `reviews:write`.
+   */
+  putAppProductRating(input: {
+    productId: string;
+    body: PutAppProductRatingBody;
+  }): Promise<PutAppProductRatingResponse>;
+
+  /**
    * Fire one of your automation triggers.
    *
    * Tells the shop that something your app declares under `[[automations.triggers]]`
@@ -2307,6 +5610,82 @@ export interface ApiClient {
     slug: string;
     query?: ListPublicAppRatingsQuery;
   }): Promise<ListPublicAppRatingsResponse>;
+
+  /**
+   * Search the public theme directory.
+   *
+   * Listed themes only, with no token. `best`, the default, ranks by a Bayesian
+   * rating score and then by the shops wearing a theme; nothing in the order is paid
+   * for.
+   *
+   * `GET /api/v1/public/themes`.
+   */
+  listPublicThemes(input?: { query?: ListPublicThemesQuery }): Promise<ListPublicThemesResponse>;
+
+  /**
+   * Count the listed themes over each design.
+   *
+   * `GET /api/v1/public/themes/designs`.
+   */
+  listPublicThemeDesigns(): Promise<ListPublicThemeDesignsResponse>;
+
+  /**
+   * Get a listed theme.
+   *
+   * What the listing shows, every preview, its price in each currency, what its
+   * ratings add up to and the newest ten.
+   *
+   * `GET /api/v1/public/themes/{slug}`.
+   */
+  getPublicTheme(input: { slug: string }): Promise<GetPublicThemeResponse>;
+
+  /**
+   * List a listed theme’s ratings.
+   *
+   * Newest first. Only ratings that count: published, from merchant shops that
+   * installed the theme at least three days before and are still open.
+   *
+   * `GET /api/v1/public/themes/{slug}/ratings`.
+   */
+  listPublicThemeRatings(input: {
+    slug: string;
+    query?: ListPublicThemeRatingsQuery;
+  }): Promise<ListPublicThemeRatingsResponse>;
+
+  /**
+   * Search the agency directory.
+   *
+   * Listed agencies only, with no token. `best`, the default, ranks by a Bayesian
+   * rating score; nothing in the order is paid for.
+   *
+   * `GET /api/v1/public/partners`.
+   */
+  listPublicPartners(input?: {
+    query?: ListPublicPartnersQuery;
+  }): Promise<ListPublicPartnersResponse>;
+
+  /**
+   * Get a listed agency.
+   *
+   * Its card, all it says about itself, the address that opens a shop credited to
+   * it, what its ratings add up to and the newest ten.
+   *
+   * `GET /api/v1/public/partners/{slug}`.
+   */
+  getPublicPartner(input: { slug: string }): Promise<GetPublicPartnerResponse>;
+
+  /**
+   * List a listed agency’s ratings.
+   *
+   * Newest first. Ratings come only from businesses the agency looked after, with a
+   * paid plan or an open shop.
+   *
+   * `GET /api/v1/public/partners/{slug}/ratings`.
+   */
+  listPublicPartnerRatings(input: {
+    slug: string;
+    query?: ListPublicPartnerRatingsQuery;
+  }): Promise<ListPublicPartnerRatingsResponse>;
 }
 
 type Route = (typeof operations)[OperationId];
@@ -2376,6 +5755,8 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     archiveProduct: call('archiveProduct'),
     getProductSales: call('getProductSales'),
     duplicateProduct: call('duplicateProduct'),
+    setProductsStatus: call('setProductsStatus'),
+    undoProductsStatus: call('undoProductsStatus'),
     listProductMedia: call('listProductMedia'),
     addProductMedia: call('addProductMedia'),
     reorderProductMedia: call('reorderProductMedia'),
@@ -2415,6 +5796,7 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listCollectionProducts: call('listCollectionProducts'),
     addProductsToCollection: call('addProductsToCollection'),
     removeProductFromCollection: call('removeProductFromCollection'),
+    restoreProductToCollection: call('restoreProductToCollection'),
     listCollectionMetafields: call('listCollectionMetafields'),
     setCollectionMetafields: call('setCollectionMetafields'),
     listCollectionTranslations: call('listCollectionTranslations'),
@@ -2428,16 +5810,125 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listLocations: call('listLocations'),
     createLocation: call('createLocation'),
     updateLocation: call('updateLocation'),
+    listMedia: call('listMedia'),
+    recordMedia: call('recordMedia'),
+    requestMediaUpload: call('requestMediaUpload'),
+    updateMedia: call('updateMedia'),
+    deleteMedia: call('deleteMedia'),
+    requestDigitalAssetUpload: call('requestDigitalAssetUpload'),
+    listRedirects: call('listRedirects'),
+    setRedirect: call('setRedirect'),
+    deleteRedirect: call('deleteRedirect'),
+    listRelationships: call('listRelationships'),
+    addRelationship: call('addRelationship'),
+    dismissRelationship: call('dismissRelationship'),
+    restoreRelationship: call('restoreRelationship'),
+    getMerchandising: call('getMerchandising'),
+    updateMerchandising: call('updateMerchandising'),
+    getMerchandisingExperiment: call('getMerchandisingExperiment'),
+    setMerchandisingExperiment: call('setMerchandisingExperiment'),
+    getMerchandisingPerformance: call('getMerchandisingPerformance'),
+    searchCatalogue: call('searchCatalogue'),
+    listSearchSynonyms: call('listSearchSynonyms'),
+    setSearchSynonym: call('setSearchSynonym'),
+    deleteSearchSynonym: call('deleteSearchSynonym'),
+    getSearchEngineSettings: call('getSearchEngineSettings'),
+    updateSearchEngineSettings: call('updateSearchEngineSettings'),
+    listVendors: call('listVendors'),
+    createVendor: call('createVendor'),
+    getVendor: call('getVendor'),
+    updateVendor: call('updateVendor'),
+    listPurchaseOrders: call('listPurchaseOrders'),
+    createPurchaseOrder: call('createPurchaseOrder'),
+    getPurchaseOrder: call('getPurchaseOrder'),
+    updatePurchaseOrder: call('updatePurchaseOrder'),
+    markPurchaseOrderOrdered: call('markPurchaseOrderOrdered'),
+    receivePurchaseOrder: call('receivePurchaseOrder'),
+    cancelPurchaseOrder: call('cancelPurchaseOrder'),
+    listStockTransfers: call('listStockTransfers'),
+    createStockTransfer: call('createStockTransfer'),
+    getStockTransfer: call('getStockTransfer'),
+    updateStockTransfer: call('updateStockTransfer'),
+    sendStockTransfer: call('sendStockTransfer'),
+    receiveStockTransfer: call('receiveStockTransfer'),
+    cancelStockTransfer: call('cancelStockTransfer'),
+    listSupplierConnections: call('listSupplierConnections'),
+    searchSupplierCatalogue: call('searchSupplierCatalogue'),
+    importSupplierProduct: call('importSupplierProduct'),
+    listMenus: call('listMenus'),
+    createMenu: call('createMenu'),
+    getMenu: call('getMenu'),
+    updateMenu: call('updateMenu'),
+    deleteMenu: call('deleteMenu'),
+    addMenuItem: call('addMenuItem'),
+    updateMenuItem: call('updateMenuItem'),
+    deleteMenuItem: call('deleteMenuItem'),
+    reorderMenu: call('reorderMenu'),
+    listMenuTranslations: call('listMenuTranslations'),
+    setMenuTranslations: call('setMenuTranslations'),
+    restoreMenu: call('restoreMenu'),
+    getMenuDrafts: call('getMenuDrafts'),
+    applyMenuDraft: call('applyMenuDraft'),
+    undoMenuDraft: call('undoMenuDraft'),
+    listPages: call('listPages'),
+    createPage: call('createPage'),
+    getPage: call('getPage'),
+    updatePage: call('updatePage'),
+    deletePage: call('deletePage'),
+    listPageRevisions: call('listPageRevisions'),
+    listPageTranslations: call('listPageTranslations'),
+    setPageTranslations: call('setPageTranslations'),
+    listPageVariants: call('listPageVariants'),
+    createPageVariant: call('createPageVariant'),
+    updatePageVariant: call('updatePageVariant'),
+    deletePageVariant: call('deletePageVariant'),
+    restorePage: call('restorePage'),
+    listBlogs: call('listBlogs'),
+    createBlog: call('createBlog'),
+    getBlog: call('getBlog'),
+    updateBlog: call('updateBlog'),
+    deleteBlog: call('deleteBlog'),
+    listArticles: call('listArticles'),
+    createArticle: call('createArticle'),
+    getArticle: call('getArticle'),
+    updateArticle: call('updateArticle'),
+    deleteArticle: call('deleteArticle'),
+    listArticleRevisions: call('listArticleRevisions'),
+    listArticleTranslations: call('listArticleTranslations'),
+    setArticleTranslations: call('setArticleTranslations'),
     listShippingClasses: call('listShippingClasses'),
     createShippingClass: call('createShippingClass'),
     updateShippingClass: call('updateShippingClass'),
     deleteShippingClass: call('deleteShippingClass'),
+    listShippingZones: call('listShippingZones'),
+    createShippingZone: call('createShippingZone'),
+    updateShippingZone: call('updateShippingZone'),
+    deleteShippingZone: call('deleteShippingZone'),
+    createShippingRate: call('createShippingRate'),
+    updateShippingRate: call('updateShippingRate'),
+    deleteShippingRate: call('deleteShippingRate'),
+    listShippingPackages: call('listShippingPackages'),
+    createShippingPackage: call('createShippingPackage'),
+    updateShippingPackage: call('updateShippingPackage'),
+    deleteShippingPackage: call('deleteShippingPackage'),
+    setShipFromAddress: call('setShipFromAddress'),
+    listTaxClasses: call('listTaxClasses'),
+    createTaxClass: call('createTaxClass'),
+    countTaxClassRates: call('countTaxClassRates'),
+    renameTaxClass: call('renameTaxClass'),
+    deleteTaxClass: call('deleteTaxClass'),
+    listTaxRates: call('listTaxRates'),
+    replaceTaxRates: call('replaceTaxRates'),
+    listMarkets: call('listMarkets'),
+    createMarket: call('createMarket'),
+    deleteMarket: call('deleteMarket'),
     listOrders: call('listOrders'),
     getOrder: call('getOrder'),
     cancelOrder: call('cancelOrder'),
     updateOrderDetails: call('updateOrderDetails'),
     listPendingPaymentAuthentications: call('listPendingPaymentAuthentications'),
     renewPaymentAuthenticationLink: call('renewPaymentAuthenticationLink'),
+    listHeldOrderAdvice: call('listHeldOrderAdvice'),
     decideOrderApproval: call('decideOrderApproval'),
     listOrderChanges: call('listOrderChanges'),
     openOrderChange: call('openOrderChange'),
@@ -2459,11 +5950,14 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listOrderMetafields: call('listOrderMetafields'),
     setOrderMetafields: call('setOrderMetafields'),
     createReturnReason: call('createReturnReason'),
+    listReturnReasons: call('listReturnReasons'),
     voidFulfillment: call('voidFulfillment'),
     correctFulfillmentTracking: call('correctFulfillmentTracking'),
     previewOrderDetails: call('previewOrderDetails'),
     holdOrder: call('holdOrder'),
     releaseOrderHold: call('releaseOrderHold'),
+    archiveOrder: call('archiveOrder'),
+    unarchiveOrder: call('unarchiveOrder'),
     listOrderFacets: call('listOrderFacets'),
     changeOrderTags: call('changeOrderTags'),
     listOrderNotes: call('listOrderNotes'),
@@ -2473,6 +5967,63 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     refundOrder: call('refundOrder'),
     listOrderReturns: call('listOrderReturns'),
     requestReturn: call('requestReturn'),
+    listReturns: call('listReturns'),
+    getReturn: call('getReturn'),
+    decideReturn: call('decideReturn'),
+    receiveReturn: call('receiveReturn'),
+    resolveReturn: call('resolveReturn'),
+    getReturnReplacement: call('getReturnReplacement'),
+    chooseReturnReplacement: call('chooseReturnReplacement'),
+    placeReturnReplacement: call('placeReturnReplacement'),
+    updateReturnReason: call('updateReturnReason'),
+    createCheckoutSession: call('createCheckoutSession'),
+    getCheckoutSession: call('getCheckoutSession'),
+    updateCheckoutSession: call('updateCheckoutSession'),
+    cancelCheckoutSession: call('cancelCheckoutSession'),
+    addCheckoutItem: call('addCheckoutItem'),
+    setCheckoutItemQuantity: call('setCheckoutItemQuantity'),
+    removeCheckoutItem: call('removeCheckoutItem'),
+    completeCheckoutSession: call('completeCheckoutSession'),
+    listSubscriptions: call('listSubscriptions'),
+    getSubscriptionHealth: call('getSubscriptionHealth'),
+    getSubscription: call('getSubscription'),
+    cancelSubscription: call('cancelSubscription'),
+    listSubscriptionBillingAttempts: call('listSubscriptionBillingAttempts'),
+    setSubscriptionLines: call('setSubscriptionLines'),
+    pauseSubscription: call('pauseSubscription'),
+    resumeSubscription: call('resumeSubscription'),
+    skipSubscriptionDelivery: call('skipSubscriptionDelivery'),
+    rescheduleSubscription: call('rescheduleSubscription'),
+    setSubscriptionPaymentMethod: call('setSubscriptionPaymentMethod'),
+    listSellingPlanGroups: call('listSellingPlanGroups'),
+    createSellingPlanGroup: call('createSellingPlanGroup'),
+    getSellingPlanGroup: call('getSellingPlanGroup'),
+    updateSellingPlanGroup: call('updateSellingPlanGroup'),
+    archiveSellingPlanGroup: call('archiveSellingPlanGroup'),
+    addSellingPlan: call('addSellingPlan'),
+    listSellingPlanGroupProducts: call('listSellingPlanGroupProducts'),
+    addSellingPlanGroupProducts: call('addSellingPlanGroupProducts'),
+    setSellingPlanGroupProducts: call('setSellingPlanGroupProducts'),
+    removeSellingPlanGroupProduct: call('removeSellingPlanGroupProduct'),
+    updateSellingPlan: call('updateSellingPlan'),
+    archiveSellingPlan: call('archiveSellingPlan'),
+    listCompanies: call('listCompanies'),
+    createCompany: call('createCompany'),
+    getCompany: call('getCompany'),
+    updateCompany: call('updateCompany'),
+    archiveCompany: call('archiveCompany'),
+    listCompanyBuyers: call('listCompanyBuyers'),
+    addCompanyBuyer: call('addCompanyBuyer'),
+    removeCompanyBuyer: call('removeCompanyBuyer'),
+    setCompanyPriceList: call('setCompanyPriceList'),
+    listQuotes: call('listQuotes'),
+    createQuote: call('createQuote'),
+    sendOrReviseQuote: call('sendOrReviseQuote'),
+    setQuoteLineDiscount: call('setQuoteLineDiscount'),
+    getTermsMandate: call('getTermsMandate'),
+    listTermsOffers: call('listTermsOffers'),
+    getTermsOffer: call('getTermsOffer'),
+    decideTermsOffer: call('decideTermsOffer'),
     getPayoutSummary: call('getPayoutSummary'),
     listCustomers: call('listCustomers'),
     createCustomer: call('createCustomer'),
@@ -2494,6 +6045,38 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     issueCustomerStoreCredit: call('issueCustomerStoreCredit'),
     getCustomerMemory: call('getCustomerMemory'),
     forgetCustomerMemory: call('forgetCustomerMemory'),
+    listDiscounts: call('listDiscounts'),
+    createDiscount: call('createDiscount'),
+    listShopDiscountRules: call('listShopDiscountRules'),
+    getDiscount: call('getDiscount'),
+    updateDiscount: call('updateDiscount'),
+    endDiscount: call('endDiscount'),
+    restoreDiscount: call('restoreDiscount'),
+    listDiscountRules: call('listDiscountRules'),
+    setDiscountRules: call('setDiscountRules'),
+    listAutomations: call('listAutomations'),
+    createAutomation: call('createAutomation'),
+    listAutomationRecipes: call('listAutomationRecipes'),
+    installAutomationRecipe: call('installAutomationRecipe'),
+    getAutomation: call('getAutomation'),
+    saveAutomationDraft: call('saveAutomationDraft'),
+    archiveAutomation: call('archiveAutomation'),
+    pauseAutomation: call('pauseAutomation'),
+    listAutomationRuns: call('listAutomationRuns'),
+    getAutomationResults: call('getAutomationResults'),
+    backtestAutomation: call('backtestAutomation'),
+    getLatestAutomationBacktest: call('getLatestAutomationBacktest'),
+    listPriceLists: call('listPriceLists'),
+    createPriceList: call('createPriceList'),
+    getPriceList: call('getPriceList'),
+    updatePriceList: call('updatePriceList'),
+    archivePriceList: call('archivePriceList'),
+    listPriceListPrices: call('listPriceListPrices'),
+    setPriceListPrices: call('setPriceListPrices'),
+    listGiftCards: call('listGiftCards'),
+    issueGiftCard: call('issueGiftCard'),
+    getGiftCard: call('getGiftCard'),
+    setGiftCardEnabled: call('setGiftCardEnabled'),
     listMetafieldDefinitions: call('listMetafieldDefinitions'),
     getMetafieldDefinition: call('getMetafieldDefinition'),
     updateMetafieldDefinition: call('updateMetafieldDefinition'),
@@ -2508,6 +6091,13 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     creditAppShop: call('creditAppShop'),
     getAppSettings: call('getAppSettings'),
     uploadAppAsset: call('uploadAppAsset'),
+    listAppExperiments: call('listAppExperiments'),
+    createAppExperiment: call('createAppExperiment'),
+    getAppExperiment: call('getAppExperiment'),
+    updateAppExperiment: call('updateAppExperiment'),
+    changeAppExperiment: call('changeAppExperiment'),
+    getAppExperimentResults: call('getAppExperimentResults'),
+    putAppProductRating: call('putAppProductRating'),
     fireAppTrigger: call('fireAppTrigger'),
     getAutomationVocabulary: call('getAutomationVocabulary'),
     listPublicApps: call('listPublicApps'),
@@ -2515,5 +6105,12 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listPublicAppCollections: call('listPublicAppCollections'),
     getPublicApp: call('getPublicApp'),
     listPublicAppRatings: call('listPublicAppRatings'),
+    listPublicThemes: call('listPublicThemes'),
+    listPublicThemeDesigns: call('listPublicThemeDesigns'),
+    getPublicTheme: call('getPublicTheme'),
+    listPublicThemeRatings: call('listPublicThemeRatings'),
+    listPublicPartners: call('listPublicPartners'),
+    getPublicPartner: call('getPublicPartner'),
+    listPublicPartnerRatings: call('listPublicPartnerRatings'),
   };
 }

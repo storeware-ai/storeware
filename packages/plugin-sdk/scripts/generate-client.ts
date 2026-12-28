@@ -72,6 +72,8 @@ interface Operation {
   description?: string;
   deprecated?: boolean;
   'x-storeware-scopes'?: string[];
+  /** On the shop front's own surface, which the client leaves out. */
+  'x-storeware-storefront'?: boolean;
   parameters?: Parameter[];
   requestBody?: { required?: boolean; content?: Record<string, { schema?: Schema }> };
   responses?: Record<string, { content?: Record<string, { schema?: Schema }> }>;
@@ -348,6 +350,9 @@ function routesOf(document: OpenApiDocument): Route[] {
       if (!id || !IDENTIFIER.test(id)) throw new Error(`${where} has no usable operationId`);
       if (seen.has(id)) throw new Error(`${where}: operationId ${id} is used twice`);
       seen.add(id);
+      // The shop front's own surface takes a publishable token or an agent
+      // key, which an app never holds, so its calls are not the app's client.
+      if (operation['x-storeware-storefront']) continue;
 
       const parameters = operation.parameters ?? [];
       for (const parameter of parameters) {
@@ -622,6 +627,33 @@ export * from './api';
 }
 
 /**
+ * The named schemas the client's own calls reach, and nothing else: the shop
+ * front's objects (`x-storeware-storefront`) are no app's, so they stay out of
+ * its types as their calls do. Followed through every `$ref`, so an object
+ * reached only through another one is kept.
+ */
+function forTheClient(document: OpenApiDocument): Record<string, Schema> {
+  const all = document.components?.schemas ?? {};
+  const refs = (value: unknown): string[] =>
+    [...JSON.stringify(value).matchAll(/"#\/components\/schemas\/([^"]+)"/g)].map(
+      (match) => match[1]!,
+    );
+  const kept = new Set<string>();
+  const queue = Object.values(document.paths).flatMap((item) =>
+    Object.values(item)
+      .filter((operation) => !operation['x-storeware-storefront'])
+      .flatMap(refs),
+  );
+  while (queue.length > 0) {
+    const name = queue.pop()!;
+    if (kept.has(name) || !(name in all)) continue;
+    kept.add(name);
+    queue.push(...refs(all[name]));
+  }
+  return Object.fromEntries(Object.entries(all).filter(([name]) => kept.has(name)));
+}
+
+/**
  * The generated files, by name, before formatting. Pure: the same document
  * always gives the same text, and nothing is read or written.
  */
@@ -629,7 +661,7 @@ export function generateClient(document: OpenApiDocument): Record<string, string
   if (!document.openapi?.startsWith('3.')) {
     throw new Error(`Expected an OpenAPI 3 document, got ${document.openapi}`);
   }
-  const components = document.components?.schemas ?? {};
+  const components = forTheClient(document);
   const routes = routesOf(document);
   return {
     'schemas.ts': schemasFile(components),

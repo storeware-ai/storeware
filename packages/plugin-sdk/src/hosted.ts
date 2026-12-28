@@ -46,7 +46,16 @@ export interface AppDataEntry<T = unknown> {
   key: string;
   value: T;
   updatedAt: string;
+  /**
+   * Changes on every write and is never handed out twice, even after a delete.
+   * Give it back to `putIfVersion` to write only on top of what you read.
+   */
+  version: number;
 }
+
+/** What `putIfVersion` answers: kept, or what is there now because someone wrote first. */
+export type AppDataPutResult<T = unknown> =
+  { ok: true; entry: AppDataEntry<T> } | { ok: false; current: AppDataEntry<T> | null };
 
 /** The largest value kept under one key, as JSON, in bytes. */
 export const APP_DATA_MAX_VALUE_BYTES = 64 * 1024;
@@ -69,6 +78,19 @@ export interface StorewareHost {
   ): Promise<HostedInstallation | null>;
   dataGet(installationId: string, key: string): Promise<AppDataEntry | null>;
   dataPut(installationId: string, key: string, value: unknown): Promise<AppDataEntry>;
+  /** Kept only while `key` is at `version` (0: has no value yet). */
+  dataPutIfVersion(
+    installationId: string,
+    key: string,
+    value: unknown,
+    version: number,
+  ): Promise<AppDataPutResult>;
+  /** Adds `by` to the number at `path` in one write. */
+  dataIncrement(
+    installationId: string,
+    key: string,
+    options?: { path?: string[]; by?: number },
+  ): Promise<AppDataEntry>;
   dataDelete(installationId: string, key: string): Promise<boolean>;
   dataList(
     installationId: string,
@@ -251,7 +273,38 @@ export class AppDataError extends Error {
 /** One installation's data, typed. */
 export interface AppData {
   get<T = unknown>(key: string): Promise<AppDataEntry<T> | null>;
+  /** Writes whatever is there. Use `update` or `increment` for a value that others may change too. */
   put<T = unknown>(key: string, value: T): Promise<AppDataEntry<T>>;
+  /**
+   * Writes only when `key` is still at `version`: the `version` of the entry
+   * you read, or 0 when there was none. Otherwise nothing is written and you
+   * get what is there now, to decide again from.
+   */
+  putIfVersion<T = unknown>(key: string, value: T, version: number): Promise<AppDataPutResult<T>>;
+  /**
+   * Reads `key`, hands its value to `change` and writes what comes back, only
+   * on top of what was read. When another request wrote first, it reads again
+   * and calls `change` again, so `change` must not do anything but work out
+   * the new value. It may change the value it is handed in place and return
+   * it. A value that comes back equal to what was read writes nothing. Gives
+   * up after `attempts` tries (5 when not said, 50 at most) with an
+   * `AppDataError`.
+   */
+  update<T = unknown>(
+    key: string,
+    change: (current: T | undefined) => T,
+    options?: { attempts?: number },
+  ): Promise<AppDataEntry<T> | null>;
+  /**
+   * Adds `by` (1 when not said; it may be negative) to the number at `path`
+   * inside the value, or to the value itself with no path, in one write: two
+   * requests adding at once both count. A missing key or field counts from 0,
+   * and the objects on the way to it are made.
+   */
+  increment<T = unknown>(
+    key: string,
+    options?: { by?: number; path?: readonly string[] },
+  ): Promise<AppDataEntry<T>>;
   delete(key: string): Promise<boolean>;
   /** A page of keys in order, from `cursor` when given. At most 100 a page. */
   list<T = unknown>(options?: {
@@ -260,6 +313,25 @@ export interface AppData {
     limit?: number;
   }): Promise<{ entries: AppDataEntry<T>[]; cursor: string | null }>;
 }
+
+/** How many times `update` tries when not told. */
+export const APP_DATA_UPDATE_ATTEMPTS = 5;
+/** The most tries `update` makes, whatever it is told. */
+export const APP_DATA_UPDATE_MAX_ATTEMPTS = 50;
+
+/** Tries for `update`: a whole number, held between 1 and 50. */
+function updateAttempts(attempts: number | undefined): number {
+  if (attempts === undefined) return APP_DATA_UPDATE_ATTEMPTS;
+  if (typeof attempts !== 'number' || !Number.isFinite(attempts)) {
+    throw new AppDataError(
+      `attempts must be a finite number. It is rounded down and held between 1 and ${APP_DATA_UPDATE_MAX_ATTEMPTS}.`,
+    );
+  }
+  return Math.min(Math.max(Math.trunc(attempts), 1), APP_DATA_UPDATE_MAX_ATTEMPTS);
+}
+
+/** The deepest field `increment` reaches inside a value. */
+export const APP_DATA_INCREMENT_MAX_DEPTH = 8;
 
 function checkKey(key: string, what = 'A key'): void {
   if (typeof key !== 'string' || key.length === 0) {
@@ -270,10 +342,31 @@ function checkKey(key: string, what = 'A key'): void {
   }
 }
 
+function checkValue(value: unknown): void {
+  const json = JSON.stringify(value);
+  if (json === undefined) throw new AppDataError('A value must be something JSON can hold.');
+  const bytes = new TextEncoder().encode(json).byteLength;
+  if (bytes > APP_DATA_MAX_VALUE_BYTES) {
+    throw new AppDataError(
+      `A value may be at most ${APP_DATA_MAX_VALUE_BYTES / 1024} KB as JSON. This one is ${Math.ceil(bytes / 1024)} KB.`,
+    );
+  }
+}
+
+/** A short, growing, jittered wait before `update` tries again, so two writers do not meet again. */
+function pause(attempt: number): Promise<void> {
+  const ms = Math.random() * Math.min(10 * 2 ** attempt, 200);
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * The small store Storeware keeps for one installation of a hosted app:
- * settings, a cursor, what a shop chose. Kept as JSON, so what reads back is
- * what `JSON.stringify` made of what was written.
+ * settings, a cursor, counts, what a shop chose. Kept as JSON, so what reads
+ * back is what `JSON.stringify` made of what was written.
+ *
+ * Two requests can arrive at once, so a value read, changed and put back can
+ * lose the other request's change. Use `increment` to add to a number, and
+ * `update` (or `putIfVersion`) for any other change made from what was read.
  *
  * Limits: a key up to 200 characters, a value up to 64 KB as JSON, 1,000
  * keys and 5 MB in all per installation. Storeware checks every one; the key
@@ -282,6 +375,23 @@ function checkKey(key: string, what = 'A key'): void {
  */
 export function appData(env: HostedEnv, installationId: string): AppData {
   const host = env.STOREWARE;
+
+  async function putIfVersion<T>(key: string, value: T, version: number) {
+    checkKey(key);
+    checkValue(value);
+    if (!Number.isSafeInteger(version) || version < 0) {
+      throw new AppDataError(
+        'A version is the one a read gave you, or 0 for a key with no value yet.',
+      );
+    }
+    return (await host.dataPutIfVersion(
+      installationId,
+      key,
+      value,
+      version,
+    )) as AppDataPutResult<T>;
+  }
+
   return {
     async get<T>(key: string) {
       checkKey(key);
@@ -289,15 +399,49 @@ export function appData(env: HostedEnv, installationId: string): AppData {
     },
     async put<T>(key: string, value: T) {
       checkKey(key);
-      const json = JSON.stringify(value);
-      if (json === undefined) throw new AppDataError('A value must be something JSON can hold.');
-      const bytes = new TextEncoder().encode(json).byteLength;
-      if (bytes > APP_DATA_MAX_VALUE_BYTES) {
+      checkValue(value);
+      return (await host.dataPut(installationId, key, value)) as AppDataEntry<T>;
+    },
+    putIfVersion,
+    async update<T>(
+      key: string,
+      change: (current: T | undefined) => T,
+      options: { attempts?: number } = {},
+    ) {
+      checkKey(key);
+      const attempts = updateAttempts(options.attempts);
+      let held = (await host.dataGet(installationId, key)) as AppDataEntry<T> | null;
+      for (let attempt = 0; attempt < attempts; attempt += 1) {
+        // Compared as JSON, so a change made in place to the value handed
+        // over is still written, and an equal value is not.
+        const before = held ? JSON.stringify(held.value) : undefined;
+        const next = change(held?.value);
+        if (held ? JSON.stringify(next) === before : next === undefined) {
+          return held && { ...held, value: JSON.parse(before!) as T };
+        }
+        const result = await putIfVersion(key, next, held?.version ?? 0);
+        if (result.ok) return result.entry;
+        held = result.current;
+        if (attempt + 1 < attempts) await pause(attempt);
+      }
+      throw new AppDataError(
+        `"${key}" kept changing under this update: ${attempts} tries, each beaten by another write. Try again, or split the value across keys so fewer requests share one.`,
+      );
+    },
+    async increment<T>(key: string, options: { by?: number; path?: readonly string[] } = {}) {
+      checkKey(key);
+      const by = options.by ?? 1;
+      if (typeof by !== 'number' || !Number.isFinite(by)) {
+        throw new AppDataError('by must be a finite number, such as 1 or -1.');
+      }
+      const path = [...(options.path ?? [])];
+      if (path.length > APP_DATA_INCREMENT_MAX_DEPTH) {
         throw new AppDataError(
-          `A value may be at most ${APP_DATA_MAX_VALUE_BYTES / 1024} KB as JSON. This one is ${Math.ceil(bytes / 1024)} KB.`,
+          `A path may be at most ${APP_DATA_INCREMENT_MAX_DEPTH} fields deep.`,
         );
       }
-      return (await host.dataPut(installationId, key, value)) as AppDataEntry<T>;
+      for (const field of path) checkKey(field, 'A field in a path');
+      return (await host.dataIncrement(installationId, key, { path, by })) as AppDataEntry<T>;
     },
     async delete(key: string) {
       checkKey(key);

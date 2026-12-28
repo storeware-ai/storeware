@@ -95,6 +95,21 @@ export const MANIFEST_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'extensions.sections[].description': 'One line about the section, shown in the page editor.',
   'extensions.sections[].url': 'Where Storeware asks for the section’s content.',
   'extensions.sections[].format': 'components (the default) or html.',
+  'extensions.embeds':
+    'Up to three scripts of your own on the shop’s pages, with the whole page in reach. Each change to one is read by a person at Storeware, and each merchant switches it on.',
+  'extensions.embeds[].handle': 'Its name in the app, in lower_snake_case. It never changes.',
+  'extensions.embeds[].name': 'What the merchant sees, such as Reviews stars.',
+  'extensions.embeds[].description': 'One line about what it does, shown to the merchant.',
+  'extensions.embeds[].source':
+    'The file `storeware app deploy` bundles into one script, such as src/embed.ts.',
+  'extensions.embeds[].sha256': 'Written by `storeware app deploy`. Do not edit it.',
+  'extensions.embeds[].consent':
+    'The parts of the shopper’s answer it waits for: analytics, marketing, preferences, sale. Leave it empty only when it keeps nothing and tells nobody about the shopper.',
+  'extensions.embeds[].connect_hosts':
+    'The hosts it may call from the page. With frame_hosts, at most ten.',
+  'extensions.embeds[].frame_hosts': 'The hosts it may show in a frame on the page.',
+  'extensions.embeds[].pages':
+    'Where it runs: home, product, collection, search, page or blog. Never the basket, checkout or a shopper’s own pages.',
 
   settings: 'Up to 30 fields a merchant fills in on your app’s page in their settings.',
   'settings[].key': 'The field’s key, in lower_snake_case. Your app reads it by this.',
@@ -142,6 +157,20 @@ export const MANIFEST_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'checkout.delivery_rates.url':
     'Where Storeware asks for rates, with the basket and address. Needs checkout:read.',
 
+  search:
+    'Answer the shop’s search with product ids. The merchant turns it on, and the shop’s own search answers if you are slow.',
+  'search.url':
+    'Where Storeware asks what a shopper searched for. Answer within 600 ms. Needs products:read.',
+  'search.suggest_url':
+    'Where Storeware asks what a shopper is typing in the search box. Answer within 250 ms.',
+
+  experiments:
+    'A/B tests on the shop front, made through /api/v1/app/experiments. Needs experiments:write. The merchant can pause or end them.',
+  'experiments.surfaces':
+    'What your tests may change: render (a band’s settings, a landing page’s composition, or a value for your blocks), redirect (half a page’s shoppers sent to another page) or functions (a value for your checkout functions).',
+  'experiments.prices':
+    'true if a variant may change what a shopper is charged. Such a test waits for the merchant to confirm the EU price rules.',
+
   runtime: 'Run your app on Storeware, free, at https://<slug>.storewareapps.com. In beta.',
   'runtime.main': 'The file `storeware app deploy` bundles. Defaults to src/worker.ts.',
   'runtime.egress':
@@ -176,6 +205,24 @@ export const MANIFEST_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Whether shoppers see it. Never allowed for customer or order fields.',
   'metafields.scopes': 'Scopes these writes use.',
 
+  web_pixels:
+    'Up to three pixels: code that runs on the shop’s pages in a sealed frame, only after the shopper agrees, and hears what happened there.',
+  'web_pixels[].handle': 'Its name in the app, in lower_snake_case. It never changes.',
+  'web_pixels[].name': 'What the merchant sees, such as Visit counter.',
+  'web_pixels[].source':
+    'The pixel’s code, such as src/pixel.ts. Deploy bundles it, at most 32 KB gzipped.',
+  'web_pixels[].sha256': 'Written by `storeware app deploy`. Do not edit it.',
+  'web_pixels[].consent':
+    'What the shopper must allow first: analytics, marketing, preferences or sale. Every one listed must be a yes.',
+  'web_pixels[].events':
+    'Which shop events the pixel hears, such as page_viewed and checkout_completed.',
+  'web_pixels[].connect_hosts':
+    'Up to ten hosts the pixel may send to from the shopper’s browser, such as collect.example.com. Nothing else is reachable.',
+  'web_pixels[].settings':
+    'Keys of [[settings]] the pixel is handed. They are in the page, so never a secret.',
+  'web_pixels[].customer_data':
+    'none, or hashed: a finished checkout sent from the server also carries the buyer’s email and phone as SHA-256.',
+  'web_pixels[].server_url': 'Where Storeware also sends the events from its own servers, signed.',
   mcp: 'Tools your app adds to every assistant on a shop.',
   'mcp.tools': 'The tools.',
   'mcp.tools[].name': 'The tool’s name, in lower_snake_case.',

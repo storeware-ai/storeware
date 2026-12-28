@@ -282,3 +282,69 @@ export function components(...nodes: ComponentNode[]): ComponentsAnswer {
     throw new Error(`These components cannot be drawn:\n  ${parsed.problems.join('\n  ')}`);
   return { components: parsed.components };
 }
+
+/**
+ * The most product cards one `storefront.product.card` request names. A page
+ * asks once for all its cards together, and a page shows at most this many.
+ */
+export const MAX_PRODUCT_CARDS = 48;
+
+/** What one card may carry: a badge over the picture and a note under the price. */
+export interface ProductCardNote {
+  badge?: { text: string; tone?: (typeof COMPONENT_TONES)[number] | undefined } | undefined;
+  /** A line under the price, such as "Rated 4.8 by 120 shoppers". */
+  note?: string | undefined;
+}
+
+/**
+ * What an app answers a `storefront.product.card` request with:
+ * `{ cards: { "<product id>": { badge, note } } }`, for any of the products it
+ * was asked about. A card it says nothing about is left as the shop draws it.
+ * Short on purpose: a card is small, and a badge longer than a few words
+ * covers the picture.
+ */
+export const productCardsAnswerSchema = z
+  .object({
+    cards: z
+      .record(
+        z.string().min(1).max(64),
+        z
+          .object({
+            badge: z
+              .object({ text: text(24), tone: z.enum(COMPONENT_TONES).optional() })
+              .strict()
+              .optional(),
+            note: text(80).optional(),
+          })
+          .strict(),
+      )
+      .refine((cards) => Object.keys(cards).length <= MAX_PRODUCT_CARDS, {
+        message: `names more than ${MAX_PRODUCT_CARDS} products`,
+      }),
+  })
+  .strict();
+
+export type ProductCardsAnswer = z.infer<typeof productCardsAnswerSchema>;
+
+/** Parses a product cards answer, or says why it cannot be drawn. Storeware runs the same check. */
+export function parseProductCards(
+  value: unknown,
+): { ok: true; cards: Record<string, ProductCardNote> } | { ok: false; problems: string[] } {
+  const result = productCardsAnswerSchema.safeParse(value);
+  if (result.success) return { ok: true, cards: result.data.cards };
+  return {
+    ok: false,
+    problems: result.error.issues.map(
+      (issue) => `${issue.path.join('.') || 'answer'}: ${issue.message}`,
+    ),
+  };
+}
+
+/** Builds a product cards answer, checked, so a mistake shows in development. */
+export function productCards(cards: Record<string, ProductCardNote>): ProductCardsAnswer {
+  const parsed = parseProductCards({ cards });
+  if (!parsed.ok) {
+    throw new Error(`These cards cannot be drawn:\n  ${parsed.problems.join('\n  ')}`);
+  }
+  return { cards: parsed.cards };
+}

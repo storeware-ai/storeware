@@ -6,38 +6,97 @@ import type {
   AppPurchase,
   AppSubscription,
   AppUsage,
+  Article,
+  Automation,
+  AutomationBacktest,
+  AutomationResults,
+  Blog,
+  CheckoutSession,
   Collection,
+  Company,
+  CompanyBuyer,
+  CompanyDetail,
+  CompanySummary,
+  ContentRevision,
   Customer,
   CustomerSavedAddress,
   CustomerSummary,
   DigitalAsset,
+  Discount,
+  DiscountRule,
   DownloadGrant,
   Fulfillment,
+  GiftCard,
+  GiftCardDetail,
   InventoryLevel,
   Listing,
   Location,
+  Market,
+  Media,
+  Menu,
+  MenuDraft,
+  MenuItem,
+  MenuTree,
+  Merchandising,
+  MerchandisingExperiment,
   MetafieldDefinition,
   Order,
   OrderAdjustment,
   OrderChange,
   OrderLineItem,
   OrderNote,
+  Page,
+  PageVariant,
   PayoutSummary,
   PriceChange,
+  PriceList,
+  PriceListPrice,
+  PriceListSummary,
   Product,
   ProductDetail,
   ProductFigures,
   ProductMedia,
+  ProductRelationship,
   ProductRow,
   ProductSales,
   PublicAppCard,
   PublicAppRating,
+  PublicPartnerCard,
+  PublicPartnerRating,
+  PublicThemeCard,
+  PurchaseOrder,
+  PurchaseOrderSummary,
+  Redirect,
   Return,
+  ReturnReason,
+  ReturnReplacement,
+  ReturnSummary,
+  SearchEngineSettings,
+  SearchSynonym,
+  SellingPlan,
+  SellingPlanGroup,
+  SellingPlanGroupDetail,
   ShippingClass,
   ShippingClassRow,
   ShippingLabel,
+  ShippingPackage,
+  ShippingRate,
+  ShippingZone,
+  ShippingZoneWithRates,
+  StockTransfer,
+  StockTransferSummary,
+  Subscription,
+  SubscriptionBillingAttempt,
+  SubscriptionHealth,
+  SupplierConnection,
+  SupplierProduct,
+  TaxClass,
+  TaxRate,
+  TermsOffer,
+  TermsOfferSummary,
   Variant,
   VariantExtras,
+  Vendor,
 } from './schemas';
 
 /** The query `listProducts` takes. */
@@ -136,6 +195,55 @@ export interface GetProductSalesResponse {
 /** What `duplicateProduct` answers with. */
 export interface DuplicateProductResponse {
   data: ProductDetail;
+}
+
+/** The body `setProductsStatus` sends. */
+export interface SetProductsStatusBody {
+  productIds: string[];
+  status: 'draft' | 'active' | 'archived';
+}
+
+/** What `setProductsStatus` answers with. */
+export interface SetProductsStatusResponse {
+  data: {
+    /** How many different products were asked about. */
+    total: number;
+    /** Each product this changed, with what it was before. What Undo is handed. */
+    changed: {
+      id: string;
+      previous: {
+        status: 'draft' | 'active' | 'archived';
+        archivedAt: string | null;
+        publishedAt: string | null;
+      };
+      updatedAt: string;
+    }[];
+    /** Asked about and not found in this shop. */
+    missing: string[];
+  };
+}
+
+/** The body `undoProductsStatus` sends. */
+export interface UndoProductsStatusBody {
+  changes: {
+    id: string;
+    previous: {
+      status: 'draft' | 'active' | 'archived';
+      archivedAt: string | null;
+      publishedAt: string | null;
+    };
+    updatedAt: string;
+  }[];
+}
+
+/** What `undoProductsStatus` answers with. */
+export interface UndoProductsStatusResponse {
+  data: {
+    /** Put back as they were. */
+    restored: string[];
+    /** Changed since, or gone, and left as they are. */
+    refused: string[];
+  };
 }
 
 /** What `listProductMedia` answers with. */
@@ -763,6 +871,21 @@ export interface AddProductsToCollectionResponse {
 export interface RemoveProductFromCollectionResponse {
   data: {
     removed: true;
+    /** Where it stood. Null when it was not in. */
+    position: number | null;
+  };
+}
+
+/** The body `restoreProductToCollection` sends. */
+export interface RestoreProductToCollectionBody {
+  /** The `position` the removal answered with. */
+  position: number;
+}
+
+/** What `restoreProductToCollection` answers with. */
+export interface RestoreProductToCollectionResponse {
+  data: {
+    restored: true;
   };
 }
 
@@ -1015,11 +1138,1208 @@ export interface CreateLocationResponse {
 export interface UpdateLocationBody {
   name?: string;
   isDefault?: true;
+  pickupEnabled?: boolean;
+  pickupInstructions?: string | null;
+  pickupHours?:
+    | {
+        day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+        opens: string;
+        closes: string;
+      }[]
+    | null;
+  pickupReadyMinutes?: number | null;
 }
 
 /** What `updateLocation` answers with. */
 export interface UpdateLocationResponse {
   data: Location;
+}
+
+/** What `listMedia` answers with. */
+export interface ListMediaResponse {
+  data: Media[];
+}
+
+/** The body `recordMedia` sends. */
+export interface RecordMediaBody {
+  storagePath: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif' | 'image/gif';
+  sizeBytes: number;
+  alt?: string;
+  width?: number;
+  height?: number;
+}
+
+/** What `recordMedia` answers with. */
+export interface RecordMediaResponse {
+  data: Media;
+}
+
+/** The body `requestMediaUpload` sends. */
+export interface RequestMediaUploadBody {
+  fileName: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif' | 'image/gif';
+  sizeBytes: number;
+}
+
+/** What `requestMediaUpload` answers with. */
+export interface RequestMediaUploadResponse {
+  data: {
+    /** Where to PUT the file’s bytes. It works for a short time only. */
+    uploadUrl: string;
+    /** Kept for older uploaders. Often empty: the address alone is enough. */
+    token: string;
+    /** Send this back when you record the upload. */
+    storagePath: string;
+  };
+}
+
+/** The body `updateMedia` sends. */
+export interface UpdateMediaBody {
+  alt: string | null;
+}
+
+/** What `updateMedia` answers with. */
+export interface UpdateMediaResponse {
+  data: {
+    id: string;
+    storeId: string;
+    storagePath: string | null;
+    sourceUrl: string | null;
+    storageProvider: 'supabase' | 'r2';
+    mimeType: string;
+    sizeBytes: number | null;
+    width: number | null;
+    height: number | null;
+    alt: string | null;
+    mirrorClaimedAt: string | null;
+    mirrorAttempts: number;
+    mirrorFailedAt: string | null;
+    createdAt: string;
+  };
+}
+
+/** The body `requestDigitalAssetUpload` sends. */
+export interface RequestDigitalAssetUploadBody {
+  fileName: string;
+  sizeBytes: number;
+}
+
+/** What `requestDigitalAssetUpload` answers with. */
+export interface RequestDigitalAssetUploadResponse {
+  data: {
+    /** Where to PUT the file’s bytes. It works for a short time only. */
+    uploadUrl: string;
+    /** Kept for older uploaders. Often empty: the address alone is enough. */
+    token: string;
+    /** Send this back when you record the upload. */
+    storagePath: string;
+  };
+}
+
+/** The query `listRedirects` takes. */
+export interface ListRedirectsQuery {
+  /** Only those whose old or new address holds this text. Asks for a page. */
+  search?: string;
+  /** How many to skip, for the next page. Asks for a page. */
+  offset?: number;
+  /** How many to return. On a page, 50 when not given and at most 250. */
+  limit?: number;
+}
+
+/** What `listRedirects` answers with. */
+export interface ListRedirectsResponse {
+  data: Redirect[];
+  /** Only when a page was asked for. */
+  meta?: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** The body `setRedirect` sends. */
+export interface SetRedirectBody {
+  /**
+   * The old address, such as `/products/old-name`. Case, the query and a slash at
+   * the end are ignored.
+   */
+  fromPath: string;
+  /** Where to send it: a path on the shop or a full web address. */
+  toPath: string;
+  /** 301 when not given. */
+  statusCode?: 301 | 302 | 307 | 308;
+}
+
+/** What `setRedirect` answers with. */
+export interface SetRedirectResponse {
+  data: Redirect;
+}
+
+/** What `deleteRedirect` answers with. */
+export interface DeleteRedirectResponse {
+  data: {
+    deleted: true;
+  };
+}
+
+/** The query `listRelationships` takes. */
+export interface ListRelationshipsQuery {
+  /** Only pairs that start from this product. */
+  productId?: string;
+  /** Only pairs from this source. Any other value finds nothing. */
+  source?: 'ai' | 'plugin' | 'behavioural' | 'merchant';
+  /** How many to return. 50 when not given, kept between 1 and 200. */
+  limit?: number;
+}
+
+/** What `listRelationships` answers with. */
+export interface ListRelationshipsResponse {
+  data: ProductRelationship[];
+}
+
+/** The body `addRelationship` sends. */
+export interface AddRelationshipBody {
+  fromProductId: string;
+  toProductId: string;
+  /** `frequently_bought_with` when not given. */
+  relation?:
+    | 'compatible_with'
+    | 'alternative_to'
+    | 'frequently_bought_with'
+    | 'upgraded_by'
+    | 'replaces'
+    | 'similar_style'
+    | 'budget_alternative'
+    | 'premium_option';
+}
+
+/** What `addRelationship` answers with. */
+export interface AddRelationshipResponse {
+  data: ProductRelationship;
+}
+
+/** What `dismissRelationship` answers with. */
+export interface DismissRelationshipResponse {
+  data: ProductRelationship;
+}
+
+/** What `restoreRelationship` answers with. */
+export interface RestoreRelationshipResponse {
+  data: ProductRelationship;
+}
+
+/** What `getMerchandising` answers with. */
+export interface GetMerchandisingResponse {
+  data: Merchandising;
+}
+
+/** The body `updateMerchandising` sends. */
+export interface UpdateMerchandisingBody {
+  enabled?: boolean;
+  /** Name every kind you want to keep as it is, as well as the ones you change. */
+  placements?: Record<
+    string,
+    {
+      enabled?: boolean;
+      /**
+       * How many it may show. At most 4 for `goes_with`, `complete_the_look` and
+       * `consider_instead`, 3 for `pinned` and 2 for the rest.
+       */
+      limit?: number;
+    }
+  >;
+  /** 2500 is 25%. At most 20000. */
+  stepUpCeilingBps?: number;
+  /** At most 4. */
+  maxPerAnswer?: number;
+}
+
+/** What `updateMerchandising` answers with. */
+export interface UpdateMerchandisingResponse {
+  data: Merchandising;
+}
+
+/** What `getMerchandisingExperiment` answers with. */
+export interface GetMerchandisingExperimentResponse {
+  data: MerchandisingExperiment;
+}
+
+/** The body `setMerchandisingExperiment` sends. */
+export interface SetMerchandisingExperimentBody {
+  /** A name somebody can read back, up to 64 characters. Leave it out to stop. */
+  name?: string;
+}
+
+/** What `setMerchandisingExperiment` answers with. */
+export interface SetMerchandisingExperimentResponse {
+  data: MerchandisingExperiment;
+}
+
+/** The query `getMerchandisingPerformance` takes. */
+export interface GetMerchandisingPerformanceQuery {
+  /** How many days back to look. 30 when not given, kept between 1 and 365. */
+  days?: number;
+}
+
+/** What `getMerchandisingPerformance` answers with. */
+export interface GetMerchandisingPerformanceResponse {
+  data: {
+    /** The number of days counted, as text: `"30"`. */
+    since: string;
+    placements: {
+      /**
+       * `goes_with`, `complete_the_look`, `step_up` (something better, a little above
+       * the budget), `consider_instead`, `closest_within_budget` (for a shopper nothing
+       * matched) and `pinned` (only what the shop picked).
+       */
+      placement:
+        | 'goes_with'
+        | 'complete_the_look'
+        | 'step_up'
+        | 'consider_instead'
+        | 'closest_within_budget'
+        | 'pinned';
+      /** What a shopper is told it is, such as “Goes with this”. */
+      label: string;
+      offered: number;
+      /** Picked by the shopper. Some are never reported, so this can be low. */
+      engaged: number;
+      /** Followed to the shop. */
+      landed: number;
+      orders: number;
+      /** By currency, never added across them. */
+      revenue: {
+        currency: string;
+        /** Minor units. */
+        amount: number;
+      }[];
+    }[];
+    /** True when nothing was offered at all in the window. */
+    quiet: boolean;
+  };
+}
+
+/** The body `searchCatalogue` sends. */
+export interface SearchCatalogueBody {
+  /** The question, such as “waterproof boots under 150”. */
+  query: string;
+  /** Prices in this currency. The shop’s own when left out. */
+  currency?: string;
+  /** How many results. 10 when not given, kept between 1 and 50. */
+  limit?: number;
+  /** Also write a short answer from the results. */
+  withAnswer?: boolean;
+  /** Also return products that cannot be bought right now. */
+  includeUnpurchasable?: boolean;
+}
+
+/** What `searchCatalogue` answers with. */
+export interface SearchCatalogueResponse {
+  data: {
+    results: {
+      productId: string;
+      title: string;
+      handle: string;
+      /** Minor units of `currency`. Null when it has no price in it. */
+      price: number | null;
+      compareAtPrice: number | null;
+      currency: string;
+      /** Stock across every version and location. */
+      available: number;
+      purchasable: boolean;
+      summary: string | null;
+      /** What is known about it, such as a colour or a size. */
+      attributes: Record<string, unknown>;
+      /** For ordering only. */
+      score: number;
+      /** Present when it was found because it goes with another result, and which. */
+      via?: {
+        /** How the second product relates to the first, such as `frequently_bought_with`. */
+        relation:
+          | 'compatible_with'
+          | 'alternative_to'
+          | 'frequently_bought_with'
+          | 'upgraded_by'
+          | 'replaces'
+          | 'similar_style'
+          | 'budget_alternative'
+          | 'premium_option';
+        fromProductId: string;
+        fromTitle: string;
+        fromHandle: string;
+        confidence: number;
+        source: 'ai' | 'plugin' | 'behavioural' | 'merchant';
+        reason: string | null;
+      };
+    }[];
+    /** The written answer, when `withAnswer` was sent. Otherwise null. */
+    answer: {
+      message: string;
+      /** The products it recommends, by id, in order. */
+      recommended: string[];
+      /** The total the shopper said they have to spend, if they said one. */
+      spendCeilingMinor: number | null;
+    } | null;
+    /** An answer was asked for and cannot be written where the request came from. */
+    answerWithheld?: 'region';
+    /** Found and then left out, for price, stock or the question’s own limits. */
+    filtered: number;
+    /** True when the search fell back to a plainer one. Results may be worse. */
+    degraded: boolean;
+  };
+}
+
+/** What `listSearchSynonyms` answers with. */
+export interface ListSearchSynonymsResponse {
+  data: SearchSynonym[];
+}
+
+/** The body `setSearchSynonym` sends. */
+export interface SetSearchSynonymBody {
+  /** What shoppers type, such as “wellies”. */
+  phrase: string;
+  /** What the shop calls it, such as “wellington boots”. */
+  substitute: string;
+}
+
+/** What `setSearchSynonym` answers with. */
+export interface SetSearchSynonymResponse {
+  data: SearchSynonym;
+}
+
+/** What `deleteSearchSynonym` answers with. */
+export interface DeleteSearchSynonymResponse {
+  data: {
+    deleted: true;
+  };
+}
+
+/** What `getSearchEngineSettings` answers with. */
+export interface GetSearchEngineSettingsResponse {
+  data: SearchEngineSettings;
+}
+
+/** The body `updateSearchEngineSettings` sends. */
+export interface UpdateSearchEngineSettingsBody {
+  indexable?: boolean;
+  indexSearch?: boolean;
+  indexTagArchives?: boolean;
+  indexPaginated?: boolean;
+  titleTemplates?: Record<string, string>;
+  homeTitle?: string | null;
+  homeDescription?: string | null;
+  legalName?: string | null;
+  organizationType?: 'OnlineStore' | 'Store' | 'LocalBusiness' | 'Organization' | 'Corporation';
+  sameAs?: string[];
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  socialImageMediaId?: string | null;
+  twitterCard?: 'summary' | 'summary_large_image';
+  twitterSite?: string | null;
+  verification?: Record<string, string>;
+  structuredData?: Record<string, boolean>;
+  crawlerRules?: {
+    userAgent: string;
+    allow?: string[];
+    disallow?: string[];
+    crawlDelay?: number;
+  }[];
+  robotsExtra?: string | null;
+  contentSignals?: Record<string, 'yes' | 'no' | 'unstated'>;
+  sitemapInclude?: Record<string, boolean>;
+  sitemapLastmod?: boolean;
+  indexnowKey?: string | null;
+  indexnowEnabled?: boolean;
+}
+
+/** What `updateSearchEngineSettings` answers with. */
+export interface UpdateSearchEngineSettingsResponse {
+  data: SearchEngineSettings;
+}
+
+/** The query `listVendors` takes. */
+export interface ListVendorsQuery {
+  /** `active` when not given. Any other value is read as `active`. */
+  filter?: 'active' | 'archived';
+  /** Words in a vendor’s name, its contact’s name or its email address. */
+  search?: string;
+  /** How many to return, up to 250. Fifty when not given. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listVendors` answers with. */
+export interface ListVendorsResponse {
+  data: Vendor[];
+  meta: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** The body `createVendor` sends. */
+export interface CreateVendorBody {
+  name: string;
+  contactName?: string | null;
+  email?: ('' | string) | null;
+  phone?: string | null;
+  address?: {
+    line_one?: string;
+    line_two?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    country?: string;
+  } | null;
+  currency?: string;
+  leadTimeDays?: number | null;
+  notes?: string | null;
+}
+
+/** What `createVendor` answers with. */
+export interface CreateVendorResponse {
+  data: Vendor;
+}
+
+/** What `getVendor` answers with. */
+export interface GetVendorResponse {
+  data: Vendor;
+}
+
+/** The body `updateVendor` sends. */
+export interface UpdateVendorBody {
+  name?: string;
+  contactName?: string | null;
+  email?: ('' | string) | null;
+  phone?: string | null;
+  address?: {
+    line_one?: string;
+    line_two?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    country?: string;
+  } | null;
+  currency?: string;
+  leadTimeDays?: number | null;
+  notes?: string | null;
+  archived?: boolean;
+}
+
+/** What `updateVendor` answers with. */
+export interface UpdateVendorResponse {
+  data: Vendor;
+}
+
+/** The query `listPurchaseOrders` takes. */
+export interface ListPurchaseOrdersQuery {
+  /** Only orders in this status. Every order when not given or not known. */
+  status?: 'draft' | 'ordered' | 'partly_received' | 'received' | 'cancelled';
+  /** Part of an order’s number or its vendor’s name. */
+  search?: string;
+  /** How many to return, up to 250. Fifty when not given. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listPurchaseOrders` answers with. */
+export interface ListPurchaseOrdersResponse {
+  data: PurchaseOrderSummary[];
+  meta: {
+    /** How many match the status and search, across every page. */
+    total: number;
+    /** How many orders there are in each status under the same search, and in all. */
+    counts: {
+      all: number;
+      draft: number;
+      ordered: number;
+      partly_received: number;
+      received: number;
+      cancelled: number;
+    };
+  };
+}
+
+/** The body `createPurchaseOrder` sends. */
+export interface CreatePurchaseOrderBody {
+  vendorId: string;
+  destinationLocationId: string;
+  expectedAt?: string | null;
+  note?: string | null;
+  lines?: {
+    variantId: string;
+    quantity: number;
+    unitCost?: number;
+  }[];
+}
+
+/** What `createPurchaseOrder` answers with. */
+export interface CreatePurchaseOrderResponse {
+  data: PurchaseOrder;
+}
+
+/** What `getPurchaseOrder` answers with. */
+export interface GetPurchaseOrderResponse {
+  data: PurchaseOrder;
+}
+
+/** The body `updatePurchaseOrder` sends. */
+export interface UpdatePurchaseOrderBody {
+  vendorId?: string;
+  destinationLocationId?: string;
+  expectedAt?: string | null;
+  note?: string | null;
+  lines?: {
+    variantId: string;
+    quantity: number;
+    unitCost?: number;
+  }[];
+}
+
+/** What `updatePurchaseOrder` answers with. */
+export interface UpdatePurchaseOrderResponse {
+  data: PurchaseOrder;
+}
+
+/** What `markPurchaseOrderOrdered` answers with. */
+export interface MarkPurchaseOrderOrderedResponse {
+  data: PurchaseOrder;
+}
+
+/** The body `receivePurchaseOrder` sends. */
+export interface ReceivePurchaseOrderBody {
+  lines: {
+    lineId: string;
+    quantity: number;
+  }[];
+}
+
+/** What `receivePurchaseOrder` answers with. */
+export interface ReceivePurchaseOrderResponse {
+  data: PurchaseOrder;
+}
+
+/** What `cancelPurchaseOrder` answers with. */
+export interface CancelPurchaseOrderResponse {
+  data: PurchaseOrder;
+}
+
+/** The query `listStockTransfers` takes. */
+export interface ListStockTransfersQuery {
+  /** Only transfers in this status. Every transfer when not given or not known. */
+  status?: 'draft' | 'in_transit' | 'partly_received' | 'received' | 'cancelled';
+  /** Part of a transfer’s number. */
+  search?: string;
+  /** How many to return, up to 250. Fifty when not given. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listStockTransfers` answers with. */
+export interface ListStockTransfersResponse {
+  data: StockTransferSummary[];
+  meta: {
+    /** How many match the status and search, across every page. */
+    total: number;
+    /** How many transfers there are in each status under the same search, and in all. */
+    counts: {
+      all: number;
+      draft: number;
+      in_transit: number;
+      partly_received: number;
+      received: number;
+      cancelled: number;
+    };
+  };
+}
+
+/** The body `createStockTransfer` sends. */
+export interface CreateStockTransferBody {
+  fromLocationId: string;
+  toLocationId: string;
+  note?: string | null;
+  lines?: {
+    variantId: string;
+    quantity: number;
+  }[];
+}
+
+/** What `createStockTransfer` answers with. */
+export interface CreateStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** What `getStockTransfer` answers with. */
+export interface GetStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** The body `updateStockTransfer` sends. */
+export interface UpdateStockTransferBody {
+  fromLocationId?: string;
+  toLocationId?: string;
+  note?: string | null;
+  lines?: {
+    variantId: string;
+    quantity: number;
+  }[];
+}
+
+/** What `updateStockTransfer` answers with. */
+export interface UpdateStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** What `sendStockTransfer` answers with. */
+export interface SendStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** The body `receiveStockTransfer` sends. */
+export interface ReceiveStockTransferBody {
+  lines: {
+    lineId: string;
+    quantity: number;
+  }[];
+}
+
+/** What `receiveStockTransfer` answers with. */
+export interface ReceiveStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** What `cancelStockTransfer` answers with. */
+export interface CancelStockTransferResponse {
+  data: StockTransfer;
+}
+
+/** What `listSupplierConnections` answers with. */
+export interface ListSupplierConnectionsResponse {
+  data: SupplierConnection[];
+}
+
+/** The query `searchSupplierCatalogue` takes. */
+export interface SearchSupplierCatalogueQuery {
+  /** The words to look for. */
+  q?: string;
+  /** How many to return, up to 50. Twenty when not given. */
+  limit?: number;
+}
+
+/** What `searchSupplierCatalogue` answers with. */
+export interface SearchSupplierCatalogueResponse {
+  data: SupplierProduct[];
+}
+
+/** The body `importSupplierProduct` sends. */
+export interface ImportSupplierProductBody {
+  /** The product’s `externalId` from a search. */
+  externalProductId: string;
+  /** The currency to price it in. The shop’s own when not given. */
+  currency?: string;
+}
+
+/** What `importSupplierProduct` answers with. */
+export interface ImportSupplierProductResponse {
+  data: {
+    productId: string;
+    /** False when the product was already here and was updated. */
+    created: boolean;
+    variantIds: string[];
+    /** Things to check before selling it, such as a price that was set at cost. */
+    warnings: string[];
+  };
+}
+
+/** What `listMenus` answers with. */
+export interface ListMenusResponse {
+  data: Menu[];
+}
+
+/** The body `createMenu` sends. */
+export interface CreateMenuBody {
+  title: string;
+  handle?: string;
+}
+
+/** What `createMenu` answers with. */
+export interface CreateMenuResponse {
+  data: Menu;
+}
+
+/** What `getMenu` answers with. */
+export interface GetMenuResponse {
+  data: MenuTree;
+}
+
+/** The body `updateMenu` sends. */
+export interface UpdateMenuBody {
+  title?: string;
+  handle?: string;
+}
+
+/** What `updateMenu` answers with. */
+export interface UpdateMenuResponse {
+  data: Menu;
+}
+
+/** The body `addMenuItem` sends. */
+export interface AddMenuItemBody {
+  label: string;
+  target:
+    | {
+        kind: 'collection';
+        id: string;
+      }
+    | {
+        kind: 'product';
+        id: string;
+      }
+    | {
+        kind: 'page';
+        id: string;
+      }
+    | {
+        kind: 'external';
+        url: string;
+      };
+  parentId?: string | null;
+}
+
+/** What `addMenuItem` answers with. */
+export interface AddMenuItemResponse {
+  data: MenuItem;
+}
+
+/** The body `updateMenuItem` sends. */
+export interface UpdateMenuItemBody {
+  label?: string;
+  target?:
+    | {
+        kind: 'collection';
+        id: string;
+      }
+    | {
+        kind: 'product';
+        id: string;
+      }
+    | {
+        kind: 'page';
+        id: string;
+      }
+    | {
+        kind: 'external';
+        url: string;
+      };
+  parentId?: string | null;
+}
+
+/** What `updateMenuItem` answers with. */
+export interface UpdateMenuItemResponse {
+  data: MenuItem;
+}
+
+/** The body `reorderMenu` sends. */
+export interface ReorderMenuBody {
+  /** Every link in the menu, in order. */
+  order: {
+    /** A link in this menu. */
+    id: string;
+    /** The top level link it sits under. Null or left out for the top level. */
+    parentId?: string | null;
+  }[];
+}
+
+/** What `listMenuTranslations` answers with. */
+export interface ListMenuTranslationsResponse {
+  /** Locale, then field, then the translated text. */
+  data: Record<string, Record<string, string>>;
+}
+
+/** The body `setMenuTranslations` sends. */
+export interface SetMenuTranslationsBody {
+  locale: string;
+  fields: Record<string, string | null>;
+}
+
+/** What `setMenuTranslations` answers with. */
+export interface SetMenuTranslationsResponse {
+  /** The locale’s fields after the change. */
+  data: Record<string, string>;
+}
+
+/** What `restoreMenu` answers with. */
+export interface RestoreMenuResponse {
+  data: {
+    id: string;
+    /** How many of its links came back. */
+    links: number;
+  };
+}
+
+/** What `getMenuDrafts` answers with. */
+export interface GetMenuDraftsResponse {
+  data: {
+    /** One per preset: simple, balanced, full. */
+    drafts: MenuDraft[];
+    current: {
+      /** The handle of the menu the header reads. */
+      headerMenu: string;
+      /** The handle of the menu the footer reads. */
+      footerMenu: string;
+      headerLinks: number;
+      footerLinks: number;
+    };
+    /** The last apply, while it can still be undone. Null when there is none. */
+    undo: {
+      /**
+       * `simple`: up to five header links, no dropdowns, policies and contact in the
+       * footer. `balanced`: up to seven header links with one level under each, a footer
+       * in three columns. `full`: a mega menu with a picture for each department, a
+       * footer in four columns.
+       */
+      preset: 'simple' | 'balanced' | 'full';
+      takenAt: string;
+    } | null;
+  };
+}
+
+/** The body `applyMenuDraft` sends. */
+export interface ApplyMenuDraftBody {
+  /**
+   * `simple`: up to five header links, no dropdowns, policies and contact in the
+   * footer. `balanced`: up to seven header links with one level under each, a footer
+   * in three columns. `full`: a mega menu with a picture for each department, a
+   * footer in four columns.
+   */
+  preset: 'simple' | 'balanced' | 'full';
+}
+
+/** What `applyMenuDraft` answers with. */
+export interface ApplyMenuDraftResponse {
+  data: {
+    /**
+     * `simple`: up to five header links, no dropdowns, policies and contact in the
+     * footer. `balanced`: up to seven header links with one level under each, a footer
+     * in three columns. `full`: a mega menu with a picture for each department, a
+     * footer in four columns.
+     */
+    preset: 'simple' | 'balanced' | 'full';
+    header: {
+      id: string;
+      handle: string;
+      title: string;
+      items: Record<string, unknown>[];
+    } | null;
+    footer: {
+      id: string;
+      handle: string;
+      title: string;
+      items: Record<string, unknown>[];
+    } | null;
+    /** Menus left as they were because the preset had nothing for them. */
+    kept: ('header' | 'footer')[];
+  };
+}
+
+/** What `undoMenuDraft` answers with. */
+export interface UndoMenuDraftResponse {
+  data: {
+    /**
+     * `simple`: up to five header links, no dropdowns, policies and contact in the
+     * footer. `balanced`: up to seven header links with one level under each, a footer
+     * in three columns. `full`: a mega menu with a picture for each department, a
+     * footer in four columns.
+     */
+    preset: 'simple' | 'balanced' | 'full';
+    /** The handles of the menus put back. */
+    restored: string[];
+  };
+}
+
+/** The query `listPages` takes. */
+export interface ListPagesQuery {
+  /** Find the page with this handle. The other filters are then ignored. */
+  handle?: string;
+  /** Only pages of this kind. */
+  kind?: 'page' | 'policy' | 'landing';
+  /** Words in the title, in any case. */
+  search?: string;
+  /** How many to return, up to 500. A hundred when not given. */
+  limit?: number;
+}
+
+/** What `listPages` answers with. */
+export interface ListPagesResponse {
+  data: Page[];
+  meta: {
+    /**
+     * Every kind of policy and the fixed address it is shown at, whether the shop has
+     * written it or not.
+     */
+    policyPaths: Record<string, string>;
+  };
+}
+
+/** The body `createPage` sends. */
+export interface CreatePageBody {
+  title: string;
+  handle?: string;
+  bodyHtml?: string;
+  policyType?: 'refund' | 'privacy' | 'terms' | 'shipping' | 'contact' | 'subscription' | 'legal';
+  landing?: boolean;
+  layout?: {
+    type: string;
+  } & Record<string, unknown>[];
+  chrome?: {
+    nav?: 'full' | 'wordmark' | 'none';
+    footer?: 'full' | 'legal' | 'none';
+    announcements?: boolean;
+  };
+  indexable?: boolean | null;
+  canonicalPath?: string | null;
+  campaignId?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  published?: boolean;
+  publishAt?: unknown;
+  unpublishAt?: unknown;
+  starter?: boolean;
+}
+
+/** What `createPage` answers with. */
+export interface CreatePageResponse {
+  data: Page;
+}
+
+/** What `getPage` answers with. */
+export interface GetPageResponse {
+  data: Page;
+}
+
+/** The body `updatePage` sends. */
+export interface UpdatePageBody {
+  title?: string;
+  handle?: string;
+  bodyHtml?: string;
+  layout?: {
+    type: string;
+  } & Record<string, unknown>[];
+  chrome?: {
+    nav?: 'full' | 'wordmark' | 'none';
+    footer?: 'full' | 'legal' | 'none';
+    announcements?: boolean;
+  };
+  indexable?: boolean | null;
+  canonicalPath?: string | null;
+  campaignId?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  published?: boolean;
+  publishAt?: unknown;
+  unpublishAt?: unknown;
+}
+
+/** What `updatePage` answers with. */
+export interface UpdatePageResponse {
+  data: Page;
+}
+
+/** What `listPageRevisions` answers with. */
+export interface ListPageRevisionsResponse {
+  data: ContentRevision[];
+}
+
+/** What `listPageTranslations` answers with. */
+export interface ListPageTranslationsResponse {
+  /** Locale, then field, then the translated text. */
+  data: Record<string, Record<string, string>>;
+}
+
+/** The body `setPageTranslations` sends. */
+export interface SetPageTranslationsBody {
+  locale: string;
+  fields: Record<string, string | null>;
+}
+
+/** What `setPageTranslations` answers with. */
+export interface SetPageTranslationsResponse {
+  /** The locale’s fields after the change. */
+  data: Record<string, string>;
+}
+
+/** What `listPageVariants` answers with. */
+export interface ListPageVariantsResponse {
+  data: PageVariant[];
+}
+
+/** The body `createPageVariant` sends. */
+export interface CreatePageVariantBody {
+  key: string;
+  label: string;
+  layout?: {
+    type: string;
+  } & Record<string, unknown>[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}
+
+/** What `createPageVariant` answers with. */
+export interface CreatePageVariantResponse {
+  data: PageVariant;
+}
+
+/** The body `updatePageVariant` sends. */
+export interface UpdatePageVariantBody {
+  label?: string;
+  layout?: {
+    type: string;
+  } & Record<string, unknown>[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}
+
+/** What `updatePageVariant` answers with. */
+export interface UpdatePageVariantResponse {
+  data: PageVariant;
+}
+
+/** What `restorePage` answers with. */
+export interface RestorePageResponse {
+  data: {
+    id: string;
+    /** How many menu links to it came back. */
+    menuLinks: number;
+  };
+}
+
+/** The query `listBlogs` takes. */
+export interface ListBlogsQuery {
+  /** Find the blog with this handle. */
+  handle?: string;
+}
+
+/** What `listBlogs` answers with. */
+export interface ListBlogsResponse {
+  data: Blog[];
+}
+
+/** The body `createBlog` sends. */
+export interface CreateBlogBody {
+  title: string;
+  handle?: string;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}
+
+/** What `createBlog` answers with. */
+export interface CreateBlogResponse {
+  data: Blog;
+}
+
+/** What `getBlog` answers with. */
+export interface GetBlogResponse {
+  data: Blog;
+}
+
+/** The body `updateBlog` sends. */
+export interface UpdateBlogBody {
+  title?: string;
+  handle?: string;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}
+
+/** What `updateBlog` answers with. */
+export interface UpdateBlogResponse {
+  data: Blog;
+}
+
+/** The query `deleteBlog` takes. */
+export interface DeleteBlogQuery {
+  /** `true` to delete the blog’s posts too. Anything else keeps the refusal. */
+  withArticles?: 'true' | 'false';
+}
+
+/** The query `listArticles` takes. */
+export interface ListArticlesQuery {
+  /** Find the post in this blog with this handle. `limit` is then ignored. */
+  handle?: string;
+  /** How many to return, up to 500. A hundred when not given. */
+  limit?: number;
+}
+
+/** What `listArticles` answers with. */
+export interface ListArticlesResponse {
+  data: Article[];
+}
+
+/** The body `createArticle` sends. */
+export interface CreateArticleBody {
+  title: string;
+  handle?: string;
+  bodyHtml?: string;
+  excerpt?: string | null;
+  authorName?: string | null;
+  tags?: string[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  publishedAt?: unknown;
+}
+
+/** What `createArticle` answers with. */
+export interface CreateArticleResponse {
+  data: Article;
+}
+
+/** What `getArticle` answers with. */
+export interface GetArticleResponse {
+  data: Article;
+}
+
+/** The body `updateArticle` sends. */
+export interface UpdateArticleBody {
+  blogId?: string;
+  title?: string;
+  handle?: string;
+  bodyHtml?: string;
+  excerpt?: string | null;
+  authorName?: string | null;
+  tags?: string[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  publishedAt?: unknown;
+}
+
+/** What `updateArticle` answers with. */
+export interface UpdateArticleResponse {
+  data: Article;
+}
+
+/** What `listArticleRevisions` answers with. */
+export interface ListArticleRevisionsResponse {
+  data: ContentRevision[];
+}
+
+/** What `listArticleTranslations` answers with. */
+export interface ListArticleTranslationsResponse {
+  /** Locale, then field, then the translated text. */
+  data: Record<string, Record<string, string>>;
+}
+
+/** The body `setArticleTranslations` sends. */
+export interface SetArticleTranslationsBody {
+  locale: string;
+  fields: Record<string, string | null>;
+}
+
+/** What `setArticleTranslations` answers with. */
+export interface SetArticleTranslationsResponse {
+  /** The locale’s fields after the change. */
+  data: Record<string, string>;
 }
 
 /** What `listShippingClasses` answers with. */
@@ -1062,15 +2382,282 @@ export interface DeleteShippingClassResponse {
   };
 }
 
+/** What `listShippingZones` answers with. */
+export interface ListShippingZonesResponse {
+  data: ShippingZoneWithRates[];
+  meta: {
+    /**
+     * A version with no weight adds nothing to a basket, so weight rates undercharge
+     * for it.
+     */
+    weights: {
+      /** Versions that need sending. */
+      total: number;
+      /** How many of those have a weight. */
+      weighed: number;
+    };
+    unreachable: {
+      /** True when no rate reaches the country the shop sends from. */
+      homeCountry: boolean;
+      /** True when places outside the named zones get no delivery at all. */
+      restOfWorld: boolean;
+    };
+  };
+}
+
+/** The body `createShippingZone` sends. */
+export interface CreateShippingZoneBody {
+  name: string;
+  areas?: {
+    country: string;
+    states?: string[];
+  }[];
+  isRestOfWorld?: boolean;
+  position?: number;
+}
+
+/** What `createShippingZone` answers with. */
+export interface CreateShippingZoneResponse {
+  data: ShippingZone;
+}
+
+/** The body `updateShippingZone` sends. */
+export interface UpdateShippingZoneBody {
+  name?: string;
+  areas?: {
+    country: string;
+    states?: string[];
+  }[];
+  isRestOfWorld?: boolean;
+  position?: number;
+}
+
+/** What `updateShippingZone` answers with. */
+export interface UpdateShippingZoneResponse {
+  data: ShippingZone;
+}
+
+/** The body `createShippingRate` sends. */
+export interface CreateShippingRateBody {
+  name: string;
+  description?: string | null;
+  amount: number;
+  minWeightGrams?: number | null;
+  maxWeightGrams?: number | null;
+  minSubtotal?: number | null;
+  maxSubtotal?: number | null;
+  minDays?: number | null;
+  maxDays?: number | null;
+  carrier?: string | null;
+  position?: number;
+  shippingClassIds?: string[];
+  shippingClassMatch?: 'any' | 'none';
+}
+
+/** What `createShippingRate` answers with. */
+export interface CreateShippingRateResponse {
+  data: ShippingRate;
+}
+
+/** The body `updateShippingRate` sends. */
+export interface UpdateShippingRateBody {
+  name?: string;
+  description?: string | null;
+  amount?: number;
+  minWeightGrams?: number | null;
+  maxWeightGrams?: number | null;
+  minSubtotal?: number | null;
+  maxSubtotal?: number | null;
+  minDays?: number | null;
+  maxDays?: number | null;
+  carrier?: string | null;
+  position?: number;
+  shippingClassIds?: string[];
+  shippingClassMatch?: 'any' | 'none';
+}
+
+/** What `updateShippingRate` answers with. */
+export interface UpdateShippingRateResponse {
+  data: ShippingRate;
+}
+
+/** What `listShippingPackages` answers with. */
+export interface ListShippingPackagesResponse {
+  data: ShippingPackage[];
+}
+
+/** The body `createShippingPackage` sends. */
+export interface CreateShippingPackageBody {
+  name: string;
+  lengthMm: number;
+  widthMm: number;
+  heightMm: number;
+  emptyWeightGrams?: number;
+  isDefault?: boolean;
+}
+
+/** What `createShippingPackage` answers with. */
+export interface CreateShippingPackageResponse {
+  data: ShippingPackage;
+}
+
+/** The body `updateShippingPackage` sends. */
+export interface UpdateShippingPackageBody {
+  name?: string;
+  lengthMm?: number;
+  widthMm?: number;
+  heightMm?: number;
+  emptyWeightGrams?: number;
+  isDefault?: true;
+}
+
+/** What `updateShippingPackage` answers with. */
+export interface UpdateShippingPackageResponse {
+  data: ShippingPackage;
+}
+
+/** The body `setShipFromAddress` sends. */
+export interface SetShipFromAddressBody {
+  locationId: string;
+  address: {
+    name: string;
+    company?: string;
+    line_one: string;
+    line_two?: string;
+    city: string;
+    state?: string;
+    country: string;
+    postal_code: string;
+    phone?: string;
+    email?: string;
+  };
+}
+
+/** What `setShipFromAddress` answers with. */
+export interface SetShipFromAddressResponse {
+  data: {
+    location: Location;
+    check: {
+      /**
+       * False when nobody was asked, which is usual outside the United States. Not a
+       * verdict.
+       */
+      checked: boolean;
+      /** The carrier’s answer. Null when not checked. */
+      valid: boolean | null;
+      /** What the carrier said about it. */
+      messages: string[];
+      /** The address as the carrier writes it, when that is different. */
+      suggestion?: Record<string, string>;
+    };
+  };
+}
+
+/** What `listTaxClasses` answers with. */
+export interface ListTaxClassesResponse {
+  data: TaxClass[];
+}
+
+/** The body `createTaxClass` sends. */
+export interface CreateTaxClassBody {
+  name: string;
+  slug?: string;
+}
+
+/** What `createTaxClass` answers with. */
+export interface CreateTaxClassResponse {
+  data: TaxClass;
+}
+
+/** What `countTaxClassRates` answers with. */
+export interface CountTaxClassRatesResponse {
+  data: {
+    rateCount: number;
+  };
+}
+
+/** The body `renameTaxClass` sends. */
+export interface RenameTaxClassBody {
+  name: string;
+}
+
+/** What `renameTaxClass` answers with. */
+export interface RenameTaxClassResponse {
+  data: TaxClass;
+}
+
+/** What `deleteTaxClass` answers with. */
+export interface DeleteTaxClassResponse {
+  data: {
+    /** How many rates went with it. */
+    ratesRemoved: number;
+  };
+}
+
+/** What `listTaxRates` answers with. */
+export interface ListTaxRatesResponse {
+  data: TaxRate[];
+}
+
+/** The body `replaceTaxRates` sends. */
+export interface ReplaceTaxRatesBody {
+  rates: {
+    taxClassId?: string | null;
+    country?: string | null;
+    state?: string | null;
+    postcode?: string | null;
+    city?: string | null;
+    name: string;
+    rateBps: number;
+    priority?: number;
+    compound?: boolean;
+    appliesToShipping?: boolean;
+  }[];
+}
+
+/** What `replaceTaxRates` answers with. */
+export interface ReplaceTaxRatesResponse {
+  data: {
+    /** How many rates were saved. */
+    rates: number;
+  };
+}
+
+/** What `listMarkets` answers with. */
+export interface ListMarketsResponse {
+  data: Market[];
+}
+
+/** The body `createMarket` sends. */
+export interface CreateMarketBody {
+  name: string;
+  currency: string;
+  isDefault?: boolean;
+  countries?: string[];
+}
+
+/** What `createMarket` answers with. */
+export interface CreateMarketResponse {
+  data: Market;
+}
+
+/** What `deleteMarket` answers with. */
+export interface DeleteMarketResponse {
+  data: {
+    deleted: true;
+  };
+}
+
 /** The query `listOrders` takes. */
 export interface ListOrdersQuery {
   status?:
     'created' | 'confirmed' | 'manual_review' | 'processing' | 'shipped' | 'delivered' | 'canceled';
   /**
    * `to_send`: paid for and not all sent, and not on hold. `on_hold`: kept back by
-   * the shop.
+   * the shop. `archived`: put away by the shop. Every other list leaves archived
+   * orders out unless `search` is given.
    */
-  queue?: 'to_send' | 'on_hold';
+  queue?: 'to_send' | 'on_hold' | 'archived';
   /**
    * An order number, with or without the `#`, matched exactly; or words in the
    * buyer’s email or name.
@@ -1275,6 +2862,40 @@ export interface RenewPaymentAuthenticationLinkResponse {
     url: string;
     expiresAt: string;
   };
+}
+
+/** The query `listHeldOrderAdvice` takes. */
+export interface ListHeldOrderAdviceQuery {
+  orderId?: string;
+}
+
+/** What `listHeldOrderAdvice` answers with. */
+export interface ListHeldOrderAdviceResponse {
+  data: {
+    orderId: string;
+    advice: 'approve' | 'look' | 'decline';
+    reasons: {
+      code:
+        | 'lost_claims_here'
+        | 'held_for_claims_elsewhere'
+        | 'unclaimed_agent'
+        | 'busy_key'
+        | 'first_order_over_line'
+        | 'countries_differ'
+        | 'lost_claims_elsewhere'
+        | 'nothing_known'
+        | 'returning_buyer'
+        | 'kept_here'
+        | 'kept_elsewhere';
+      count?: number;
+      shops?: number;
+      orders?: number;
+      kept?: number;
+      billing?: string;
+      shipping?: string;
+    }[];
+    sentence: string;
+  }[];
 }
 
 /** The body `decideOrderApproval` sends. */
@@ -1848,6 +3469,17 @@ export interface CreateReturnReasonResponse {
   };
 }
 
+/** The query `listReturnReasons` takes. */
+export interface ListReturnReasonsQuery {
+  /** `true` to list the reasons the shop stopped offering as well. */
+  archived?: 'true';
+}
+
+/** What `listReturnReasons` answers with. */
+export interface ListReturnReasonsResponse {
+  data: ReturnReason[];
+}
+
 /** What `voidFulfillment` answers with. */
 export interface VoidFulfillmentResponse {
   data: {
@@ -1925,6 +3557,20 @@ export interface ReleaseOrderHoldResponse {
   };
 }
 
+/** What `archiveOrder` answers with. */
+export interface ArchiveOrderResponse {
+  data: {
+    archived: boolean;
+  };
+}
+
+/** What `unarchiveOrder` answers with. */
+export interface UnarchiveOrderResponse {
+  data: {
+    archived: boolean;
+  };
+}
+
 /** What `listOrderFacets` answers with. */
 export interface ListOrderFacetsResponse {
   data: {
@@ -1989,6 +3635,7 @@ export interface RefundOrderBody {
   }[];
   restock?: boolean;
   valueOfLines?: boolean;
+  to?: 'original' | 'store_credit';
 }
 
 /** What `refundOrder` answers with. */
@@ -2021,9 +3668,12 @@ export interface ListOrderReturnsResponse {
       returnable: number;
       /** Minor units. */
       unitAmount: number;
-      /** What those units are worth back, tax included, in minor units. */
+      /**
+       * What those units are worth back before tax, in minor units. Add `taxValue` for
+       * what the shopper gets.
+       */
       refundValue: number;
-      /** The tax in `refundValue`. */
+      /** The tax that goes back with `refundValue`, in minor units. */
       taxValue: number;
       deliveredAt: string | null;
       windowClosesAt: string | null;
@@ -2041,6 +3691,10 @@ export interface RequestReturnBody {
     reasonId?: string;
     note?: string;
   }[];
+  exchangeFor?: {
+    variantId: string;
+    quantity?: number;
+  };
   overrideWindow?: boolean;
   origin?: 'storefront' | 'agent' | 'admin' | 'plugin';
   merchantNote?: string;
@@ -2049,6 +3703,1115 @@ export interface RequestReturnBody {
 /** What `requestReturn` answers with. */
 export interface RequestReturnResponse {
   data: Return;
+}
+
+/** The query `listReturns` takes. */
+export interface ListReturnsQuery {
+  /** Only returns at this stage. A value not on the list is ignored. */
+  status?:
+    | 'requested'
+    | 'approved'
+    | 'declined'
+    | 'in_transit'
+    | 'partially_received'
+    | 'received'
+    | 'resolved'
+    | 'canceled';
+  /**
+   * `owed`: only returns settled as an exchange with nothing sent in their place
+   * yet. Used instead of `status`.
+   */
+  replacement?: 'owed';
+  /** How many to return. Fifty when not given. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listReturns` answers with. */
+export interface ListReturnsResponse {
+  data: ReturnSummary[];
+  meta: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** What `getReturn` answers with. */
+export interface GetReturnResponse {
+  data: Return & {
+    /** What this return can be settled with, before anyone tries. */
+    refundability: {
+      /** Whether money can go back the way it was paid. */
+      cash: boolean;
+      /**
+       * Why not, or why there is nothing to send. `imported`: the order came from
+       * another system. `x402`: it was paid in a stablecoin. `no_payment`: no payment
+       * here is on record, so a refund is written down and nothing is sent.
+       */
+      reason: ('imported' | 'x402' | 'no_payment') | null;
+      /** Whether store credit can be given. Needs a customer on the order. */
+      credit: boolean;
+      /** Whether it can be settled as an exchange. Needs a customer on the order. */
+      exchange: boolean;
+      /** Why money cannot go back, in words to pass on. */
+      message: string | null;
+    };
+  };
+}
+
+/** The body `decideReturn` sends. */
+export interface DecideReturnBody {
+  /** The decision. Any other value, or none, is refused. */
+  status: 'approved' | 'declined' | 'canceled' | 'in_transit';
+  /**
+   * With `approved`: how many of each line you accept. Lines left out are accepted
+   * as none. Leave it out to accept everything asked for.
+   */
+  lines?: {
+    lineItemId: string;
+    quantity: number;
+  }[];
+  /**
+   * With `approved`: where to send it and what to put in. Quoted in the shopper’s
+   * email.
+   */
+  merchantNote?: string;
+  /**
+   * With `approved`: the location the goods go back to. The shop’s usual one when
+   * left out.
+   */
+  locationId?: string;
+  /** With `declined`, and needed then: why, shown to the shopper in their email. */
+  declineReason?: string;
+  /** With `in_transit`: who is carrying it. */
+  carrier?: string;
+  /** With `in_transit`: the parcel’s tracking number. */
+  trackingNumber?: string;
+  /** With `in_transit`: a web address to follow the parcel. */
+  trackingUrl?: string;
+}
+
+/** What `decideReturn` answers with. */
+export interface DecideReturnResponse {
+  data: Return;
+}
+
+/** The body `receiveReturn` sends. */
+export interface ReceiveReturnBody {
+  lines: {
+    lineItemId: string;
+    /** How many actually arrived. */
+    quantity: number;
+    /** What happens to them. The line’s own choice, or `restock`, when left out. */
+    disposition?: 'restock' | 'damaged' | 'discard' | 'quarantine' | 'return_to_vendor';
+  }[];
+  /** Where restocked units go. The location set when it was approved, when left out. */
+  locationId?: string;
+}
+
+/** What `receiveReturn` answers with. */
+export interface ReceiveReturnResponse {
+  data: Return;
+}
+
+/** The body `resolveReturn` sends. */
+export interface ResolveReturnBody {
+  resolution: 'refund' | 'store_credit' | 'exchange';
+  /** In minor units. Leave it out to settle for what came back, less fees. */
+  amount?: number;
+  /** Add the delivery charge back, for a return that was the shop’s fault. */
+  refundShipping?: boolean;
+  /** Kept on the order’s history. */
+  note?: string;
+}
+
+/** What `resolveReturn` answers with. */
+export interface ResolveReturnResponse {
+  data: {
+    request: {
+      id: string;
+      storeId: string;
+      orderId: string;
+      customerId: string | null;
+      returnNumber: string;
+      status:
+        | 'requested'
+        | 'approved'
+        | 'declined'
+        | 'in_transit'
+        | 'partially_received'
+        | 'received'
+        | 'resolved'
+        | 'canceled';
+      reasonId: string | null;
+      reasonNote: string | null;
+      resolution: ('refund' | 'store_credit' | 'exchange') | null;
+      locationId: string | null;
+      carrier: string | null;
+      trackingNumber: string | null;
+      trackingUrl: string | null;
+      labelUrl: string | null;
+      adjustmentId: string | null;
+      orderChangeId: string | null;
+      creditEntryId: string | null;
+      exchangeSessionId: string | null;
+      exchangeOrderId: string | null;
+      wantedVariantId: string | null;
+      wantedQuantity: number | null;
+      /** Minor units, as every amount on a return is. */
+      estimatedRefundAmount: number;
+      restockingFeeAmount: number;
+      shippingRefundAmount: number;
+      currency: string;
+      origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported';
+      agentId: string | null;
+      requestedAt: string;
+      approvedAt: string | null;
+      declinedAt: string | null;
+      inTransitAt: string | null;
+      receivedAt: string | null;
+      resolvedAt: string | null;
+      canceledAt: string | null;
+      windowOverriddenAt: string | null;
+      merchantNote: string | null;
+      declineReason: string | null;
+      decidedVia: ('policy' | 'mandate') | null;
+      mandateHeldBecause: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+    adjustment: OrderAdjustment;
+    /** The store credit given, for `store_credit` and `exchange`. Null for a refund. */
+    creditEntry: {
+      id: string;
+      storeId: string;
+      accountId: string;
+      delta: number;
+      currency: string;
+      balanceAfter: number;
+      reason:
+        | 'return_refund'
+        | 'goodwill'
+        | 'order_payment'
+        | 'order_canceled'
+        | 'manual_adjustment'
+        | 'exchange_difference'
+        | 'gift_card';
+      note: string | null;
+      orderId: string | null;
+      returnId: string | null;
+      adjustmentId: string | null;
+      giftCardId: string | null;
+      sessionId: string | null;
+      idempotencyKey: string | null;
+      actorType: string | null;
+      actorId: string | null;
+      createdAt: string;
+    } | null;
+    /** For a refund: what the order has had back in all, in minor units. */
+    refundedAmount: number | null;
+  };
+}
+
+/** What `getReturnReplacement` answers with. */
+export interface GetReturnReplacementResponse {
+  data: ReturnReplacement;
+}
+
+/** The body `chooseReturnReplacement` sends. */
+export interface ChooseReturnReplacementBody {
+  variantId: string;
+  /** One when left out. */
+  quantity?: number;
+}
+
+/** What `chooseReturnReplacement` answers with. */
+export interface ChooseReturnReplacementResponse {
+  data: ReturnReplacement;
+}
+
+/**
+ * The body `placeReturnReplacement` sends.
+ *
+ * The `basket` from reading the replacement: its `sessionId`, `lines`,
+ * `totalAmount` and `leftToPayAmount`.
+ */
+export interface PlaceReturnReplacementBody {
+  sessionId: string;
+  lines: {
+    variantId: string;
+    quantity: number;
+  }[];
+  totalAmount: number;
+  leftToPayAmount: number;
+}
+
+/** What `placeReturnReplacement` answers with. */
+export interface PlaceReturnReplacementResponse {
+  data: {
+    order: Order;
+    lineItems: OrderLineItem[];
+    /** The return, now naming the order. */
+    request: {
+      id: string;
+      storeId: string;
+      orderId: string;
+      customerId: string | null;
+      returnNumber: string;
+      status:
+        | 'requested'
+        | 'approved'
+        | 'declined'
+        | 'in_transit'
+        | 'partially_received'
+        | 'received'
+        | 'resolved'
+        | 'canceled';
+      reasonId: string | null;
+      reasonNote: string | null;
+      resolution: ('refund' | 'store_credit' | 'exchange') | null;
+      locationId: string | null;
+      carrier: string | null;
+      trackingNumber: string | null;
+      trackingUrl: string | null;
+      labelUrl: string | null;
+      adjustmentId: string | null;
+      orderChangeId: string | null;
+      creditEntryId: string | null;
+      exchangeSessionId: string | null;
+      exchangeOrderId: string | null;
+      wantedVariantId: string | null;
+      wantedQuantity: number | null;
+      estimatedRefundAmount: number;
+      restockingFeeAmount: number;
+      shippingRefundAmount: number;
+      currency: string;
+      origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported';
+      agentId: string | null;
+      requestedAt: string;
+      approvedAt: string | null;
+      declinedAt: string | null;
+      inTransitAt: string | null;
+      receivedAt: string | null;
+      resolvedAt: string | null;
+      canceledAt: string | null;
+      windowOverriddenAt: string | null;
+      merchantNote: string | null;
+      declineReason: string | null;
+      decidedVia: ('policy' | 'mandate') | null;
+      mandateHeldBecause: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+}
+
+/** The body `updateReturnReason` sends. */
+export interface UpdateReturnReasonBody {
+  label?: string;
+  refundsShipping?: boolean;
+  waivesRestockingFee?: boolean;
+  requiresReturn?: boolean;
+  defaultDisposition?: 'restock' | 'damaged' | 'discard' | 'quarantine' | 'return_to_vendor';
+  position?: number;
+  archived?: boolean;
+}
+
+/** What `updateReturnReason` answers with. */
+export interface UpdateReturnReasonResponse {
+  data: ReturnReason;
+}
+
+/** The body `createCheckoutSession` sends. */
+export interface CreateCheckoutSessionBody {
+  /** Three letters, such as `GBP`. The shop’s own currency when left out. */
+  currency?: string;
+  /** The language the buyer reads, such as `en`. */
+  locale?: string;
+  /**
+   * Who is opening it. `storefront` when left out. Anything other than `storefront`
+   * or `agent` needs `orders:write`.
+   */
+  origin?: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported' | 'subscription';
+  /** The AI agent it is for. Naming one other than yourself needs `orders:write`. */
+  agentId?: string;
+  /**
+   * The customer it is for, which brings their prices and account. Needs
+   * `orders:write`, and must be a customer of this shop.
+   */
+  customerId?: string;
+  /** The buyer’s contact details. */
+  buyer?: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    acceptsMarketing?: boolean;
+    purchaseOrderNumber?: string;
+  };
+  /** The shop conversation it came out of. Must exist in this shop. */
+  conversationId?: string;
+  /** The referral that sent the buyer. */
+  referralId?: string;
+  /** The ad link that sent the buyer. */
+  adLinkId?: string;
+}
+
+/** What `createCheckoutSession` answers with. */
+export interface CreateCheckoutSessionResponse {
+  data: CheckoutSession;
+}
+
+/** What `getCheckoutSession` answers with. */
+export interface GetCheckoutSessionResponse {
+  data: CheckoutSession;
+}
+
+/** The body `updateCheckoutSession` sends. */
+export interface UpdateCheckoutSessionBody {
+  /** Who is buying. A name or phone left out stays as it was; an empty one clears it. */
+  buyer?: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    acceptsMarketing?: boolean;
+    purchaseOrderNumber?: string;
+  };
+  /**
+   * Where it is going. A country and postcode are enough to see delivery prices; the
+   * rest is needed to place it.
+   */
+  shippingAddress?: {
+    name?: string;
+    line_one?: string;
+    line_two?: string;
+    city?: string;
+    state?: string;
+    country: string;
+    postal_code: string;
+  };
+  /** A code to apply, or null to take the current one off. */
+  discountCode?: string | null;
+  /** One of the basket’s `fulfillmentOptions`, by its `id`. */
+  fulfillmentOptionId?: string;
+  /**
+   * Read every line’s live price again. If any moved, the basket goes back to
+   * `needs_details` and `meta.priceChanges` lists them.
+   */
+  revalidate?: boolean;
+}
+
+/** What `updateCheckoutSession` answers with. */
+export interface UpdateCheckoutSessionResponse {
+  data: CheckoutSession;
+  /** With `revalidate`: the lines whose price moved. */
+  meta?: {
+    priceChanges: {
+      itemId: string;
+      title: string;
+      /** The old unit price, in minor units. */
+      was: number;
+      /** The live unit price, in minor units. */
+      now: number;
+    }[];
+  };
+}
+
+/** What `cancelCheckoutSession` answers with. */
+export interface CancelCheckoutSessionResponse {
+  data: {
+    ok: true;
+  };
+}
+
+/** The body `addCheckoutItem` sends. */
+export interface AddCheckoutItemBody {
+  variantId: string;
+  quantity: number;
+  /**
+   * Buy it on this subscription plan. Null buys it once, taking a plan off the line.
+   * Left out, a new line is bought once and an existing line keeps its plan.
+   */
+  sellingPlanId?: string | null;
+}
+
+/** What `addCheckoutItem` answers with. */
+export interface AddCheckoutItemResponse {
+  data: CheckoutSession;
+}
+
+/** The body `setCheckoutItemQuantity` sends. */
+export interface SetCheckoutItemQuantityBody {
+  quantity: number;
+}
+
+/** What `setCheckoutItemQuantity` answers with. */
+export interface SetCheckoutItemQuantityResponse {
+  data: CheckoutSession;
+}
+
+/** What `removeCheckoutItem` answers with. */
+export interface RemoveCheckoutItemResponse {
+  data: CheckoutSession;
+}
+
+/** What `completeCheckoutSession` answers with. */
+export interface CompleteCheckoutSessionResponse {
+  data: {
+    order: Order;
+    lineItems: OrderLineItem[];
+    /** Present when the payment is waiting on a browser. */
+    payment?: {
+      clientSecret: string | null;
+      status: 'requires_payment_method' | 'requires_action';
+      stripeAccountId: string | null;
+      keepsCard: boolean;
+      /** What the card is asked for, in minor units. */
+      amount: number;
+    };
+    /** Present when the card issuer wants the buyer, and a link must be sent to them. */
+    authentication?: {
+      url: string;
+      expiresAt: string;
+    };
+  };
+  /** Present when an AI agent placed the order. */
+  meta?: {
+    orderRecord: {
+      id: string;
+      /** The shop’s signed record of what it promised. */
+      jws: string | null;
+      /** Where anyone can fetch the record again. */
+      verify_url: string;
+    };
+  };
+}
+
+/** The query `listSubscriptions` takes. */
+export interface ListSubscriptionsQuery {
+  /** Only subscriptions at this stage. `payment_failed` is the list to chase. */
+  status?: 'active' | 'paused' | 'payment_failed' | 'canceled' | 'expired';
+  /** Only this shopper’s subscriptions. */
+  customerId?: string;
+  /** How many to return. Fifty when not given; kept between 1 and 250. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listSubscriptions` answers with. */
+export interface ListSubscriptionsResponse {
+  data: Subscription[];
+  meta: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** The query `getSubscriptionHealth` takes. */
+export interface GetSubscriptionHealthQuery {
+  /** How many days back the window reaches. 30 when not given or out of range. */
+  days?: number;
+}
+
+/** What `getSubscriptionHealth` answers with. */
+export interface GetSubscriptionHealthResponse {
+  data: SubscriptionHealth;
+}
+
+/** What `getSubscription` answers with. */
+export interface GetSubscriptionResponse {
+  data: Subscription;
+}
+
+/** The body `cancelSubscription` sends. */
+export interface CancelSubscriptionBody {
+  /** Why it ended. Kept on it, sent on the event and counted in the figures. */
+  reason?: string;
+  /** True to end it even though agreed deliveries are still owed. */
+  overrideCommitment?: boolean;
+}
+
+/** What `cancelSubscription` answers with. */
+export interface CancelSubscriptionResponse {
+  data: Subscription;
+}
+
+/** What `listSubscriptionBillingAttempts` answers with. */
+export interface ListSubscriptionBillingAttemptsResponse {
+  data: SubscriptionBillingAttempt[];
+}
+
+/**
+ * The body `setSubscriptionLines` sends.
+ *
+ * A list, not an object: each line is a version of a product and how many.
+ */
+export type SetSubscriptionLinesBody = {
+  variantId: string;
+  quantity: number;
+}[];
+
+/** What `setSubscriptionLines` answers with. */
+export interface SetSubscriptionLinesResponse {
+  data: Subscription;
+}
+
+/** The body `pauseSubscription` sends. */
+export interface PauseSubscriptionBody {
+  /** When to start again, such as `2027-03-01T00:00:00Z`. Must be in the future. */
+  until?: string | null;
+}
+
+/** What `pauseSubscription` answers with. */
+export interface PauseSubscriptionResponse {
+  data: Subscription;
+}
+
+/** What `resumeSubscription` answers with. */
+export interface ResumeSubscriptionResponse {
+  data: Subscription;
+}
+
+/** What `skipSubscriptionDelivery` answers with. */
+export interface SkipSubscriptionDeliveryResponse {
+  data: Subscription;
+}
+
+/** The body `rescheduleSubscription` sends. */
+export interface RescheduleSubscriptionBody {
+  /** The new date and time, such as `2027-03-05T09:00:00Z`. Must be in the future. */
+  nextBillingAt: string;
+}
+
+/** What `rescheduleSubscription` answers with. */
+export interface RescheduleSubscriptionResponse {
+  data: Subscription;
+}
+
+/** The body `setSubscriptionPaymentMethod` sends. */
+export interface SetSubscriptionPaymentMethodBody {
+  /** A card the subscription’s shopper has saved. */
+  paymentMethodId: string;
+}
+
+/** What `setSubscriptionPaymentMethod` answers with. */
+export interface SetSubscriptionPaymentMethodResponse {
+  data: Subscription;
+}
+
+/** The query `listSellingPlanGroups` takes. */
+export interface ListSellingPlanGroupsQuery {
+  /** `true` to include retired offers. Any other value is ignored. */
+  includeArchived?: 'true';
+}
+
+/** What `listSellingPlanGroups` answers with. */
+export interface ListSellingPlanGroupsResponse {
+  data: SellingPlanGroup[];
+}
+
+/** The body `createSellingPlanGroup` sends. */
+export interface CreateSellingPlanGroupBody {
+  /** The heading a shopper sees, such as "Subscribe and save". */
+  name: string;
+  slug?: string;
+  /** The choices under it: how often, and what each saves. */
+  plans: {
+    /** What a shopper sees for it, such as "Monthly". */
+    name: string;
+    interval: 'day' | 'week' | 'month';
+    /** How many `interval`s between deliveries. */
+    intervalCount?: number;
+    /** The saving in basis points: 1000 is 10% off, 10000 the whole price. */
+    discountBps?: number;
+    /** Deliveries a shopper agrees to before they may cancel, counting the first order. */
+    minCycles?: number | null;
+    /** Deliveries after which a contract ends by itself. */
+    maxCycles?: number | null;
+    /** Where it is listed within its offer. */
+    position?: number;
+  }[];
+  /** Products to put it on. Leave it out to add them later. */
+  productIds?: string[];
+}
+
+/** What `createSellingPlanGroup` answers with. */
+export interface CreateSellingPlanGroupResponse {
+  data: SellingPlanGroup;
+}
+
+/** What `getSellingPlanGroup` answers with. */
+export interface GetSellingPlanGroupResponse {
+  data: SellingPlanGroupDetail;
+}
+
+/** The body `updateSellingPlanGroup` sends. */
+export interface UpdateSellingPlanGroupBody {
+  name?: string;
+}
+
+/** What `updateSellingPlanGroup` answers with. */
+export interface UpdateSellingPlanGroupResponse {
+  data: {
+    id: string;
+    storeId: string;
+    /** The heading a shopper sees above its choices, such as "Subscribe and save". */
+    name: string;
+    /** A short name for it, unique in the shop. */
+    slug: string;
+    /** When it was retired. Null while it is offered. */
+    archivedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+}
+
+/** What `archiveSellingPlanGroup` answers with. */
+export interface ArchiveSellingPlanGroupResponse {
+  data: {
+    archived: true;
+  };
+}
+
+/** The body `addSellingPlan` sends. */
+export interface AddSellingPlanBody {
+  /** What a shopper sees for it, such as "Monthly". */
+  name: string;
+  interval: 'day' | 'week' | 'month';
+  /** How many `interval`s between deliveries. */
+  intervalCount?: number;
+  /** The saving in basis points: 1000 is 10% off, 10000 the whole price. */
+  discountBps?: number;
+  /** Deliveries a shopper agrees to before they may cancel, counting the first order. */
+  minCycles?: number | null;
+  /** Deliveries after which a contract ends by itself. */
+  maxCycles?: number | null;
+  /** Where it is listed within its offer. */
+  position?: number;
+}
+
+/** What `addSellingPlan` answers with. */
+export interface AddSellingPlanResponse {
+  data: SellingPlan;
+}
+
+/** The query `listSellingPlanGroupProducts` takes. */
+export interface ListSellingPlanGroupProductsQuery {
+  /** Only products whose name has this in it. */
+  search?: string;
+  /** How many to return. 12 when not given; kept between 1 and 100. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listSellingPlanGroupProducts` answers with. */
+export interface ListSellingPlanGroupProductsResponse {
+  data: {
+    id: string;
+    title: string;
+  }[];
+  meta: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** The body `addSellingPlanGroupProducts` sends. */
+export interface AddSellingPlanGroupProductsBody {
+  /** Products to put the offer on, up to 500. Ids from another shop are skipped. */
+  productIds: string[];
+}
+
+/** What `addSellingPlanGroupProducts` answers with. */
+export interface AddSellingPlanGroupProductsResponse {
+  data: {
+    /** How many products carry the offer now. */
+    productCount: number;
+  };
+}
+
+/** The body `setSellingPlanGroupProducts` sends. */
+export interface SetSellingPlanGroupProductsBody {
+  /** Every product that should carry the offer. Left out, it is an empty list. */
+  productIds?: string[];
+}
+
+/** What `setSellingPlanGroupProducts` answers with. */
+export interface SetSellingPlanGroupProductsResponse {
+  data: {
+    /** How many products carry the offer now. */
+    productCount: number;
+  };
+}
+
+/** What `removeSellingPlanGroupProduct` answers with. */
+export interface RemoveSellingPlanGroupProductResponse {
+  data: {
+    /** How many products carry the offer now. */
+    productCount: number;
+  };
+}
+
+/** The body `updateSellingPlan` sends. */
+export interface UpdateSellingPlanBody {
+  /** What a shopper sees for it, such as "Monthly". */
+  name?: string;
+  interval?: 'day' | 'week' | 'month';
+  /** How many `interval`s between deliveries. */
+  intervalCount?: number;
+  /** The saving in basis points: 1000 is 10% off. */
+  discountBps?: number;
+  /**
+   * Deliveries a shopper agrees to before they may cancel. Null to take the
+   * commitment away.
+   */
+  minCycles?: number | null;
+  /** Deliveries after which a contract ends by itself. Null to let contracts go on. */
+  maxCycles?: number | null;
+  position?: number;
+}
+
+/** What `updateSellingPlan` answers with. */
+export interface UpdateSellingPlanResponse {
+  data: SellingPlan;
+}
+
+/** What `archiveSellingPlan` answers with. */
+export interface ArchiveSellingPlanResponse {
+  data: {
+    archived: true;
+  };
+}
+
+/** The query `listCompanies` takes. */
+export interface ListCompaniesQuery {
+  /** Only accounts whose name holds this text, in any case. */
+  search?: string;
+  /** Only accounts in this state. */
+  status?: 'pending' | 'active' | 'archived';
+  /** How many to return. Fifty when not given. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listCompanies` answers with. */
+export interface ListCompaniesResponse {
+  data: CompanySummary[];
+  meta: {
+    /** How many accounts match, across every page. */
+    total: number;
+    summary: {
+      /** Every trade account in the shop. */
+      accounts: number;
+      /** Every person who buys on one. */
+      buyers: number;
+      /** Accounts waiting to be let in. */
+      pending: number;
+    };
+  };
+}
+
+/** The body `createCompany` sends. */
+export interface CreateCompanyBody {
+  name: string;
+  slug?: string;
+  status?: 'pending' | 'active' | 'archived';
+  taxExempt?: boolean;
+  taxExemptionReference?: string | null;
+  paymentTermsNetDays?: number | null;
+  creditLimitAmount?: number | null;
+  creditCurrency?: string | null;
+  note?: string | null;
+}
+
+/** What `createCompany` answers with. */
+export interface CreateCompanyResponse {
+  data: Company;
+}
+
+/** What `getCompany` answers with. */
+export interface GetCompanyResponse {
+  data: CompanyDetail;
+}
+
+/** The body `updateCompany` sends. */
+export interface UpdateCompanyBody {
+  name?: string;
+  slug?: string;
+  status?: 'pending' | 'active' | 'archived';
+  taxExempt?: boolean;
+  taxExemptionReference?: string | null;
+  paymentTermsNetDays?: number | null;
+  creditLimitAmount?: number | null;
+  creditCurrency?: string | null;
+  note?: string | null;
+}
+
+/** What `updateCompany` answers with. */
+export interface UpdateCompanyResponse {
+  data: Company;
+}
+
+/** What `archiveCompany` answers with. */
+export interface ArchiveCompanyResponse {
+  data: Company;
+}
+
+/** What `listCompanyBuyers` answers with. */
+export interface ListCompanyBuyersResponse {
+  data: CompanyBuyer[];
+}
+
+/** The body `addCompanyBuyer` sends. */
+export interface AddCompanyBuyerBody {
+  email: string;
+  role?: 'buyer' | 'admin';
+}
+
+/** What `addCompanyBuyer` answers with. */
+export interface AddCompanyBuyerResponse {
+  data: CompanyBuyer;
+}
+
+/** What `removeCompanyBuyer` answers with. */
+export interface RemoveCompanyBuyerResponse {
+  data: {
+    removed: true;
+  };
+}
+
+/** The body `setCompanyPriceList` sends. */
+export interface SetCompanyPriceListBody {
+  /** The price list. Null, or left out, for the shop’s own prices. */
+  priceListId?: string | null;
+}
+
+/** What `setCompanyPriceList` answers with. */
+export interface SetCompanyPriceListResponse {
+  data: {
+    priceListId: string | null;
+  };
+}
+
+/** The query `listQuotes` takes. */
+export interface ListQuotesQuery {
+  /** How many to return. Fifty when not given; at most 250. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listQuotes` answers with. */
+export interface ListQuotesResponse {
+  data: {
+    id: string;
+    storeId: string;
+    /** The customer it was made for, when one was named. */
+    customerId: string | null;
+    /** `quoted` while the offer stands. */
+    status:
+      | 'building'
+      | 'needs_details'
+      | 'ready'
+      | 'needs_shopper'
+      | 'needs_auth'
+      | 'needs_approval'
+      | 'quoted'
+      | 'placing'
+      | 'placed'
+      | 'canceled'
+      | 'expired';
+    currency: string;
+    locale: string | null;
+    buyerEmail: string | null;
+    buyerFirstName: string | null;
+    buyerLastName: string | null;
+    buyerPhone: string | null;
+    shippingAddress: unknown;
+    billingAddress: unknown;
+    fulfillmentOptions: unknown;
+    selectedFulfillmentOptionId: string | null;
+    fulfillmentQuoteKey: string | null;
+    fulfillmentQuotedAt: string | null;
+    fulfillmentQuote: unknown;
+    functionResults: unknown;
+    discountId: string | null;
+    discountCode: string | null;
+    subtotalAmount: number;
+    discountAmount: number;
+    fulfillmentAmount: number;
+    taxAmount: number;
+    fulfillmentTaxAmount: number;
+    fulfillmentDiscountAmount: number;
+    /** The trade account it was made for, when there is one. */
+    companyId: string | null;
+    priceListId: string | null;
+    purchaseOrderNumber: string | null;
+    manualTermsDays: number | null;
+    markedPaid: boolean;
+    taxCalculationId: string | null;
+    taxCollecting: boolean;
+    /** What the order will come to, in minor units of `currency` (1999 is 19.99). */
+    totalAmount: number;
+    creditAppliedAmount: number;
+    creditAccountId: string | null;
+    origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported' | 'subscription';
+    agentId: string | null;
+    conversationId: string | null;
+    referralId: string | null;
+    adLinkId: string | null;
+    attribution: unknown;
+    termsOfferId: string | null;
+    idempotencyKey: string | null;
+    quoteTokenHash: string | null;
+    /** Goes up by one each time the quote is taken back to be changed. */
+    quoteVersion: number;
+    /** When it was sent. */
+    quoteSentAt: string | null;
+    /** When the offer runs out. */
+    quoteExpiresAt: string | null;
+    quoteAcceptedAt: string | null;
+    /** When the buyer turned it down. Null unless they did. */
+    quoteDeclinedAt: string | null;
+    paymentAuthTokenHash: string | null;
+    paymentAuthExpiresAt: string | null;
+    expiresAt: string | null;
+    completedAt: string | null;
+    canceledAt: string | null;
+    acceptsMarketing: boolean | null;
+    startedEmittedAt: string | null;
+    abandonedEmittedAt: string | null;
+    updatedEmittedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+  meta: {
+    /** How many sent quotes there are in all. */
+    total: number;
+  };
+}
+
+/** The body `createQuote` sends. */
+export interface CreateQuoteBody {
+  /** The customer it is for, which brings their trade account and its prices. */
+  customerId?: string;
+  /** The buyer’s contact details. */
+  buyer?: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    acceptsMarketing?: boolean;
+    purchaseOrderNumber?: string;
+  };
+  /** Three letters, such as `GBP`. The shop’s own currency when left out. */
+  currency?: string;
+  /** The language the buyer reads, such as `en`. */
+  locale?: string;
+  /** The shop conversation it came out of. Must exist in this shop. */
+  conversationId?: string;
+}
+
+/** What `createQuote` answers with. */
+export interface CreateQuoteResponse {
+  data: CheckoutSession;
+}
+
+/** The body `sendOrReviseQuote` sends. */
+export interface SendOrReviseQuoteBody {
+  action: 'send' | 'revise';
+  /** For `send`: how many days the offer stands. 30 when not given. */
+  expiresInDays?: number;
+}
+
+/** What `sendOrReviseQuote` answers with. */
+export interface SendOrReviseQuoteResponse {
+  data: CheckoutSession & {
+    /** From `send` only: the secret part of the buyer’s link. Never shown again. */
+    token?: string;
+    /** From `send` only: whether the buyer was emailed the link. */
+    emailSent?: boolean;
+  };
+}
+
+/** The body `setQuoteLineDiscount` sends. */
+export interface SetQuoteLineDiscountBody {
+  /** Taken off the whole line, in minor units (1999 is 19.99). */
+  manualDiscountAmount: number;
+}
+
+/** What `setQuoteLineDiscount` answers with. */
+export interface SetQuoteLineDiscountResponse {
+  data: CheckoutSession;
+}
+
+/** What `getTermsMandate` answers with. */
+export interface GetTermsMandateResponse {
+  data: {
+    /** Whether the shop answers on its own. */
+    enabled: boolean;
+    bounds: {
+      /**
+       * The most it takes off one basket, in basis points (1000 is 10%). Asking for more
+       * gets this.
+       */
+      maxConcessionBps?: number;
+      /** Asking for this much or more goes to a person, in basis points. */
+      escalateOverBps?: number;
+      /** The most it gives away in any 24 hours, in minor units. */
+      dailyConcessionMinor?: number;
+      /** How long an offer stands. 60 when not set. */
+      offerMinutes?: number;
+      /** The reasons it will take something off for. */
+      reasons?: ('volume' | 'slow_stock' | 'first_order' | 'matched_quote')[];
+      /** How many items a basket needs before `volume` counts. */
+      volumeMinUnits?: number;
+      /** How many days without a sale before `slow_stock` counts. */
+      slowStockDays?: number;
+    };
+    /** A price list the shop will never go below. */
+    floorPriceListId: string | null;
+    /** Who last changed it. */
+    updatedBy: string | null;
+    updatedAt: string | null;
+  };
+  meta: {
+    reasons: ('volume' | 'slow_stock' | 'first_order' | 'matched_quote')[];
+  };
+}
+
+/** The query `listTermsOffers` takes. */
+export interface ListTermsOffersQuery {
+  /** Only askings in this state. Any other value is ignored. */
+  status?: 'offered' | 'refused' | 'escalated' | 'accepted' | 'declined' | 'expired' | 'lapsed';
+  /** How many to return. Fifty when not given; kept between 1 and 200. */
+  limit?: number;
+}
+
+/** What `listTermsOffers` answers with. */
+export interface ListTermsOffersResponse {
+  data: TermsOfferSummary[];
+}
+
+/** What `getTermsOffer` answers with. */
+export interface GetTermsOfferResponse {
+  data: TermsOffer;
+}
+
+/** The body `decideTermsOffer` sends. */
+export interface DecideTermsOfferBody {
+  /** What to take off the basket, in minor units (1999 is 19.99). 0 turns it down. */
+  concessionMinor: number;
+}
+
+/** What `decideTermsOffer` answers with. */
+export interface DecideTermsOfferResponse {
+  data: TermsOffer;
 }
 
 /** What `getPayoutSummary` answers with. */
@@ -2198,6 +4961,7 @@ export interface GetCustomerResponse {
       heldAt: string | null;
       heldBy: string | null;
       holdReason: string | null;
+      archivedAt: string | null;
       origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported' | 'subscription';
       agentId: string | null;
       conversationId: string | null;
@@ -2565,6 +5329,913 @@ export interface ForgetCustomerMemoryResponse {
   } | null;
 }
 
+/** The query `listDiscounts` takes. */
+export interface ListDiscountsQuery {
+  /** `1` to include discounts that were ended. Any other value is ignored. */
+  archived?: '1';
+  /** How many to return. Fifty when not given; kept between 1 and 250. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listDiscounts` answers with. */
+export interface ListDiscountsResponse {
+  data: Discount[];
+  meta: {
+    /** How many match, across every page. */
+    total: number;
+  };
+}
+
+/** The body `createDiscount` sends. */
+export interface CreateDiscountBody {
+  code?: string;
+  trigger?: 'code' | 'automatic';
+  title: string;
+  kind: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+  targets?:
+    | {
+        kind: 'product';
+        productId: string;
+      }
+    | {
+        kind: 'collection';
+        collectionId: string;
+      }[];
+  buyQuantity?: number;
+  getQuantity?: number;
+  getDiscountBps?: number;
+  combinesWith?: {
+    product?: boolean;
+    order?: boolean;
+    shipping?: boolean;
+  };
+  priority?: number;
+  value: number;
+  currency?: string;
+  minimumSubtotal?: number;
+  usageLimit?: number;
+  oncePerCustomer?: boolean;
+  /** When it starts working. Now when not given. */
+  startsAt?: string;
+  /** When it stops working. Never when not given. */
+  endsAt?: string;
+}
+
+/** What `createDiscount` answers with. */
+export interface CreateDiscountResponse {
+  data: Discount;
+}
+
+/** What `listShopDiscountRules` answers with. */
+export interface ListShopDiscountRulesResponse {
+  data: DiscountRule[];
+  meta: {
+    attributes: {
+      key:
+        | 'customer.group'
+        | 'customer.company'
+        | 'cart.subtotal'
+        | 'cart.currency'
+        | 'cart.item_count'
+        | 'item.product'
+        | 'item.collection'
+        | 'item.variant'
+        | 'item.sku'
+        | 'item.price_list';
+      /** Where a rule may ask about it. */
+      scopes: ('cart' | 'target' | 'buy')[];
+      /**
+       * `money` is minor units and `count` is a number of items: both take numbers. `id`
+       * names a record, `currency` a three letter code, `text` a SKU.
+       */
+      kind: 'money' | 'count' | 'id' | 'currency' | 'text';
+      /** For an `id`: which kind of record it names. */
+      entity?: 'customer_group' | 'company' | 'product' | 'collection' | 'variant' | 'price_list';
+      /**
+       * The comparisons it can be asked. Ordering (`gt`, `lte` and so on) only for
+       * numbers.
+       */
+      operators: ('eq' | 'ne' | 'in' | 'not_in' | 'gt' | 'gte' | 'lt' | 'lte')[];
+    }[];
+  };
+}
+
+/** What `getDiscount` answers with. */
+export interface GetDiscountResponse {
+  data: Discount;
+}
+
+/** The body `updateDiscount` sends. */
+export interface UpdateDiscountBody {
+  title?: string;
+  /** Null takes the limit away. */
+  usageLimit?: number | null;
+  /** In minor units. Null takes it away. */
+  minimumSubtotal?: number | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+}
+
+/** What `updateDiscount` answers with. */
+export interface UpdateDiscountResponse {
+  data: Discount;
+}
+
+/** What `endDiscount` answers with. */
+export interface EndDiscountResponse {
+  data: Discount;
+}
+
+/** The body `restoreDiscount` sends. */
+export interface RestoreDiscountBody {
+  /** The `updatedAt` that ending the discount answered with. */
+  updatedAt: string;
+}
+
+/** What `restoreDiscount` answers with. */
+export interface RestoreDiscountResponse {
+  data: Discount;
+}
+
+/** What `listDiscountRules` answers with. */
+export interface ListDiscountRulesResponse {
+  data: DiscountRule[];
+}
+
+/** The body `setDiscountRules` sends. */
+export interface SetDiscountRulesBody {
+  /** Every rule the discount should have after this call. */
+  rules?: {
+    scope: 'cart' | 'target' | 'buy';
+    attribute:
+      | 'customer.group'
+      | 'customer.company'
+      | 'cart.subtotal'
+      | 'cart.currency'
+      | 'cart.item_count'
+      | 'item.product'
+      | 'item.collection'
+      | 'item.variant'
+      | 'item.sku'
+      | 'item.price_list';
+    operator: 'eq' | 'ne' | 'in' | 'not_in' | 'gt' | 'gte' | 'lt' | 'lte';
+    values: (string | number)[];
+  }[];
+}
+
+/** What `setDiscountRules` answers with. */
+export interface SetDiscountRulesResponse {
+  data: DiscountRule[];
+}
+
+/** What `listAutomations` answers with. */
+export interface ListAutomationsResponse {
+  data: {
+    id: string;
+    name: string;
+    /**
+     * `draft`: never switched on. `armed`: running. `paused`: switched off.
+     * `archived`.
+     */
+    status: 'draft' | 'armed' | 'paused' | 'archived';
+    /**
+     * What wakes it, such as `checkout.expired.v1`. Null for a schedule or a manual
+     * rule, and with no version.
+     */
+    triggerTopic: string | null;
+    triggerKind: ('event' | 'schedule' | 'manual' | 'app') | null;
+    /** The number of the version that runs. Null until armed. */
+    liveVersion: number | null;
+    /** The number of the latest saved version. */
+    draftVersion: number | null;
+    /** Runs in a row that failed. Too many pauses it. */
+    consecutiveFailures: number;
+    /**
+     * Why it is paused. `merchant`: somebody paused it. `repeated_failures`: it kept
+     * failing. `armer_lost_access`: the person who switched it on left the shop or
+     * lost a permission it needs. `app_removed`: an app it uses was taken out.
+     * `merchant_undid`: people took its tag off too many orders. `blast_radius`: it
+     * would have reached too many people at once.
+     */
+    pausedReason:
+      | (
+          | 'repeated_failures'
+          | 'blast_radius'
+          | 'merchant'
+          | 'armer_lost_access'
+          | 'app_removed'
+          | 'merchant_undid'
+        )
+      | null;
+    armedAt: string | null;
+    /** Switched on without a test of the version it runs. Stays true while it runs. */
+    armedWithoutBacktest: boolean;
+    createdAt: string;
+  }[];
+}
+
+/**
+ * The body `createAutomation` sends.
+ *
+ * The whole rule: a name, one trigger, conditions that must all hold, and steps
+ * run in order. `GET .../automations/vocabulary` lists what this shop’s rules may
+ * name.
+ */
+export interface CreateAutomationBody {
+  dsl?: 1;
+  name: string;
+  description?: string;
+  trigger:
+    | {
+        kind: 'event';
+        topic:
+          | 'order.created.v1'
+          | 'order.paid.v1'
+          | 'order.invoiced.v1'
+          | 'order.refunded.v1'
+          | 'order.canceled.v1'
+          | 'order.disputed.v1'
+          | 'checkout.started.v1'
+          | 'checkout.expired.v1'
+          | 'checkout.canceled.v1'
+          | 'cart.abandoned.v1'
+          | 'product.browsed.v1'
+          | 'fulfillment.created.v1'
+          | 'fulfillment.updated.v1'
+          | 'inventory.adjusted.v1'
+          | 'return.requested.v1'
+          | 'return.received.v1'
+          | 'return.resolved.v1'
+          | 'subscription.charged.v1'
+          | 'subscription.renewal_upcoming.v1'
+          | 'subscription.payment_failed.v1'
+          | 'subscription.canceled.v1'
+          | 'payment_method.expiring.v1'
+          | 'customer.created.v1'
+          | 'customer.subscribed.v1'
+          | 'customer.lapsed.v1'
+          | 'customer.birthday.v1'
+          | 'customer.consent_withdrawn.v1'
+          | 'company.applied.v1';
+      }
+    | {
+        kind: 'schedule';
+        every: 'daily' | 'weekly' | 'monthly';
+        hour: number;
+        weekday?:
+          'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+        dayOfMonth?: number;
+      }
+    | {
+        kind: 'manual';
+      }
+    | {
+        kind: 'app';
+        topic?: 'app.trigger_fired.v1';
+        app: string;
+        trigger: string;
+      };
+  when?: {
+    field: string;
+    op:
+      | 'eq'
+      | 'ne'
+      | 'gt'
+      | 'gte'
+      | 'lt'
+      | 'lte'
+      | 'in'
+      | 'not_in'
+      | 'contains'
+      | 'exists'
+      | 'missing';
+    value?:
+      | string
+      | number
+      | boolean
+      | {
+          amount: number;
+          currency: string;
+        }
+      | string[];
+  }[];
+  steps:
+    | {
+        type: 'send_email';
+        id: string;
+        to: 'event_customer' | 'order_buyer' | 'staff';
+        marketing: boolean;
+        subject: string;
+        heading: string;
+        body: string;
+        basketLink?: boolean;
+        reviewLink?: boolean;
+        productLink?: boolean;
+        shopLink?: boolean;
+      }
+    | {
+        type: 'notify_waiting';
+        id: string;
+        subject: string;
+        heading: string;
+        body: string;
+        maxRecipients?: number;
+      }
+    | {
+        type: 'wait';
+        id: string;
+        seconds: number;
+      }
+    | {
+        type: 'stop_if';
+        id: string;
+        exit:
+          | 'order_placed'
+          | 'checkout_completed'
+          | 'subscription_charged'
+          | 'customer_unsubscribed'
+          | 'stock_ran_out';
+      }
+    | {
+        type: 'tag_customer';
+        id: string;
+        add?: string[];
+        remove?: string[];
+      }
+    | {
+        type: 'tag_order';
+        id: string;
+        add?: string[];
+        remove?: string[];
+        maxPerDay?: number;
+      }
+    | {
+        type: 'add_to_segment';
+        id: string;
+        segmentId: string;
+      }
+    | {
+        type: 'remove_from_segment';
+        id: string;
+        segmentId: string;
+      }
+    | {
+        type: 'attach_discount';
+        id: string;
+        discountId: string;
+      }
+    | {
+        type: 'notify_staff';
+        id: string;
+        subject: string;
+        body: string;
+      }
+    | {
+        type: 'emit_event';
+        id: string;
+        name: string;
+        note?: string;
+      }
+    | {
+        type: 'app_action';
+        id: string;
+        app: string;
+        action: string;
+        fields?: Record<string, string | number | boolean>;
+      }[];
+  exitWhen?: (
+    | 'order_placed'
+    | 'checkout_completed'
+    | 'subscription_charged'
+    | 'customer_unsubscribed'
+    | 'stock_ran_out'
+  )[];
+}
+
+/** What `createAutomation` answers with. */
+export interface CreateAutomationResponse {
+  data: Automation;
+}
+
+/** What `listAutomationRecipes` answers with. */
+export interface ListAutomationRecipesResponse {
+  data: {
+    slug:
+      | 'abandoned-basket'
+      | 'cart-abandonment'
+      | 'welcome-series'
+      | 'browse-abandonment'
+      | 'thank-you'
+      | 'win-back'
+      | 'back-in-stock'
+      | 'request-review'
+      | 'birthday';
+    /** What wakes it, such as `checkout.expired.v1`. */
+    triggerTopic: string;
+    /** Each step’s type, in order, such as `send_email`. */
+    steps: string[];
+  }[];
+}
+
+/** The body `installAutomationRecipe` sends. */
+export interface InstallAutomationRecipeBody {
+  /** Which one, from `GET .../automations/recipes`. */
+  slug:
+    | 'abandoned-basket'
+    | 'cart-abandonment'
+    | 'welcome-series'
+    | 'browse-abandonment'
+    | 'thank-you'
+    | 'win-back'
+    | 'back-in-stock'
+    | 'request-review'
+    | 'birthday';
+}
+
+/** What `installAutomationRecipe` answers with. */
+export interface InstallAutomationRecipeResponse {
+  data: Automation;
+}
+
+/** What `getAutomation` answers with. */
+export interface GetAutomationResponse {
+  data: Automation;
+}
+
+/**
+ * The body `saveAutomationDraft` sends.
+ *
+ * The whole rule: a name, one trigger, conditions that must all hold, and steps
+ * run in order. `GET .../automations/vocabulary` lists what this shop’s rules may
+ * name.
+ */
+export interface SaveAutomationDraftBody {
+  dsl?: 1;
+  name: string;
+  description?: string;
+  trigger:
+    | {
+        kind: 'event';
+        topic:
+          | 'order.created.v1'
+          | 'order.paid.v1'
+          | 'order.invoiced.v1'
+          | 'order.refunded.v1'
+          | 'order.canceled.v1'
+          | 'order.disputed.v1'
+          | 'checkout.started.v1'
+          | 'checkout.expired.v1'
+          | 'checkout.canceled.v1'
+          | 'cart.abandoned.v1'
+          | 'product.browsed.v1'
+          | 'fulfillment.created.v1'
+          | 'fulfillment.updated.v1'
+          | 'inventory.adjusted.v1'
+          | 'return.requested.v1'
+          | 'return.received.v1'
+          | 'return.resolved.v1'
+          | 'subscription.charged.v1'
+          | 'subscription.renewal_upcoming.v1'
+          | 'subscription.payment_failed.v1'
+          | 'subscription.canceled.v1'
+          | 'payment_method.expiring.v1'
+          | 'customer.created.v1'
+          | 'customer.subscribed.v1'
+          | 'customer.lapsed.v1'
+          | 'customer.birthday.v1'
+          | 'customer.consent_withdrawn.v1'
+          | 'company.applied.v1';
+      }
+    | {
+        kind: 'schedule';
+        every: 'daily' | 'weekly' | 'monthly';
+        hour: number;
+        weekday?:
+          'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+        dayOfMonth?: number;
+      }
+    | {
+        kind: 'manual';
+      }
+    | {
+        kind: 'app';
+        topic?: 'app.trigger_fired.v1';
+        app: string;
+        trigger: string;
+      };
+  when?: {
+    field: string;
+    op:
+      | 'eq'
+      | 'ne'
+      | 'gt'
+      | 'gte'
+      | 'lt'
+      | 'lte'
+      | 'in'
+      | 'not_in'
+      | 'contains'
+      | 'exists'
+      | 'missing';
+    value?:
+      | string
+      | number
+      | boolean
+      | {
+          amount: number;
+          currency: string;
+        }
+      | string[];
+  }[];
+  steps:
+    | {
+        type: 'send_email';
+        id: string;
+        to: 'event_customer' | 'order_buyer' | 'staff';
+        marketing: boolean;
+        subject: string;
+        heading: string;
+        body: string;
+        basketLink?: boolean;
+        reviewLink?: boolean;
+        productLink?: boolean;
+        shopLink?: boolean;
+      }
+    | {
+        type: 'notify_waiting';
+        id: string;
+        subject: string;
+        heading: string;
+        body: string;
+        maxRecipients?: number;
+      }
+    | {
+        type: 'wait';
+        id: string;
+        seconds: number;
+      }
+    | {
+        type: 'stop_if';
+        id: string;
+        exit:
+          | 'order_placed'
+          | 'checkout_completed'
+          | 'subscription_charged'
+          | 'customer_unsubscribed'
+          | 'stock_ran_out';
+      }
+    | {
+        type: 'tag_customer';
+        id: string;
+        add?: string[];
+        remove?: string[];
+      }
+    | {
+        type: 'tag_order';
+        id: string;
+        add?: string[];
+        remove?: string[];
+        maxPerDay?: number;
+      }
+    | {
+        type: 'add_to_segment';
+        id: string;
+        segmentId: string;
+      }
+    | {
+        type: 'remove_from_segment';
+        id: string;
+        segmentId: string;
+      }
+    | {
+        type: 'attach_discount';
+        id: string;
+        discountId: string;
+      }
+    | {
+        type: 'notify_staff';
+        id: string;
+        subject: string;
+        body: string;
+      }
+    | {
+        type: 'emit_event';
+        id: string;
+        name: string;
+        note?: string;
+      }
+    | {
+        type: 'app_action';
+        id: string;
+        app: string;
+        action: string;
+        fields?: Record<string, string | number | boolean>;
+      }[];
+  exitWhen?: (
+    | 'order_placed'
+    | 'checkout_completed'
+    | 'subscription_charged'
+    | 'customer_unsubscribed'
+    | 'stock_ran_out'
+  )[];
+}
+
+/** What `saveAutomationDraft` answers with. */
+export interface SaveAutomationDraftResponse {
+  data: Automation;
+}
+
+/** What `pauseAutomation` answers with. */
+export interface PauseAutomationResponse {
+  data: Automation;
+}
+
+/** The query `listAutomationRuns` takes. */
+export interface ListAutomationRunsQuery {
+  /**
+   * How many to return, from 1 to 200. Fifty when not given; a number outside is
+   * brought inside.
+   */
+  limit?: number;
+}
+
+/** What `listAutomationRuns` answers with. */
+export interface ListAutomationRunsResponse {
+  data: {
+    id: string;
+    status: 'pending' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'skipped' | 'canceled';
+    /**
+     * Why it stopped short, such as `condition_false` or `no_consent`. Null when it
+     * did not.
+     */
+    outcome:
+      | (
+          | 'condition_false'
+          | 'no_consent'
+          | 'suppressed'
+          | 'frequency_capped'
+          | 'insufficient_scope'
+          | 'automation_paused'
+          | 'blast_radius'
+          | 'exit_taken'
+        )
+      | null;
+    triggerTopic: string | null;
+    /** Who or what the run was about. */
+    subject: {
+      customerId?: string;
+      orderId?: string;
+      sessionId?: string;
+      variantId?: string;
+      email?: string;
+    };
+    /** Each step it reached, in order. */
+    steps: {
+      id: string;
+      type: string;
+      status: 'ran' | 'skipped' | 'failed';
+      /** How long the step took, in milliseconds. */
+      ms?: number;
+      detail?: string;
+    }[];
+    error: string | null;
+    startedAt: string;
+    finishedAt: string | null;
+  }[];
+}
+
+/** What `getAutomationResults` answers with. */
+export interface GetAutomationResultsResponse {
+  data: AutomationResults;
+}
+
+/** What `backtestAutomation` answers with. */
+export interface BacktestAutomationResponse {
+  data: {
+    /** False when this rule cannot be tested. Nothing is counted then. */
+    supported: boolean;
+    /** Why not, in words: a schedule or manual rule has no history to replay. */
+    unsupportedBecause?: string;
+    /** How many days were replayed: 30. */
+    windowDays: number;
+    /** When the window starts. Empty when not supported. */
+    from: string;
+    /** When it ends. Empty when not supported. */
+    to: string;
+    /** The event that was replayed. */
+    topic: string | null;
+    /** Events of that kind in the window. */
+    candidates: number;
+    /** Of those, the ones where every condition held. */
+    matched: number;
+    /** Of those, the ones that would really have gone ahead. */
+    wouldHaveRun: number;
+    /** Matches that would not have been emailed, and why. */
+    withheld: {
+      reason: 'no_address' | 'no_consent' | 'suppressed';
+      count: number;
+    }[];
+    /** How many different people would have been emailed. */
+    distinctRecipients: number;
+    /** The most emails any one person would have had. */
+    mostToOnePerson: number;
+    /** Fields the events did not carry, so a condition on them could not be checked. */
+    unreadable: string[];
+    /** A few matches to look at, up to five. */
+    samples: {
+      occurredAt: string;
+      /** Why this one was picked to show. */
+      chosenBecause: string;
+      subject: {
+        email?: string;
+        orderId?: string;
+        sessionId?: string;
+      };
+      steps: {
+        id: string;
+        type: string;
+        detail?: string;
+      }[];
+      /** The email as it would have been built. Null when the rule sends none. */
+      email: {
+        subject: string;
+        html: string;
+      } | null;
+    }[];
+    /** The kept report. Null when nothing was kept. */
+    id: string | null;
+  };
+}
+
+/** What `getLatestAutomationBacktest` answers with. */
+export interface GetLatestAutomationBacktestResponse {
+  data: {
+    report: AutomationBacktest;
+    /** When the test ran. */
+    ranAt: string;
+  } | null;
+}
+
+/** The query `listPriceLists` takes. */
+export interface ListPriceListsQuery {
+  /** `true` to include retired lists. Any other value is ignored. */
+  archived?: 'true';
+}
+
+/** What `listPriceLists` answers with. */
+export interface ListPriceListsResponse {
+  data: PriceListSummary[];
+}
+
+/** The body `createPriceList` sends. */
+export interface CreatePriceListBody {
+  name: string;
+  slug?: string;
+  description?: string | null;
+  adjustmentBps?: number;
+  priority?: number;
+}
+
+/** What `createPriceList` answers with. */
+export interface CreatePriceListResponse {
+  data: PriceList;
+}
+
+/** What `getPriceList` answers with. */
+export interface GetPriceListResponse {
+  data: PriceList;
+}
+
+/** The body `updatePriceList` sends. */
+export interface UpdatePriceListBody {
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  adjustmentBps?: number;
+  priority?: number;
+}
+
+/** What `updatePriceList` answers with. */
+export interface UpdatePriceListResponse {
+  data: PriceList;
+}
+
+/** What `archivePriceList` answers with. */
+export interface ArchivePriceListResponse {
+  data: PriceList;
+}
+
+/** The query `listPriceListPrices` takes. */
+export interface ListPriceListPricesQuery {
+  /** Only this product’s variants. Something that is not an id matches nothing. */
+  productId?: string;
+  /** How many to return. Fifty when not given; kept between 1 and 250. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listPriceListPrices` answers with. */
+export interface ListPriceListPricesResponse {
+  data: PriceListPrice[];
+  /** Only on a page. */
+  meta?: {
+    /** How many prices match, across every page. */
+    total: number;
+  };
+}
+
+/** The body `setPriceListPrices` sends. */
+export interface SetPriceListPricesBody {
+  prices: {
+    variantId: string;
+    currency: string;
+    minQuantity?: number;
+    amount: number | null;
+    compareAtAmount?: number | null;
+  }[];
+}
+
+/** What `setPriceListPrices` answers with. */
+export interface SetPriceListPricesResponse {
+  data: {
+    /** Prices set. */
+    written: number;
+    /** Prices sent with a null `amount`. */
+    removed: number;
+  };
+}
+
+/** The query `listGiftCards` takes. */
+export interface ListGiftCardsQuery {
+  /** Only cards in this state. Any other value is ignored. */
+  status?: 'active' | 'redeemed' | 'disabled';
+  /** The end of a code. Spaces and hyphens are dropped and the last four are matched. */
+  lastFour?: string;
+  /** Only cards this customer redeemed. */
+  customerId?: string;
+  /** How many to return. Fifty when not given; kept between 1 and 200. */
+  limit?: number;
+  /** How many to skip, for the next page. */
+  offset?: number;
+}
+
+/** What `listGiftCards` answers with. */
+export interface ListGiftCardsResponse {
+  data: {
+    cards: GiftCard[];
+    /** How many match, across every page. */
+    total: number;
+    /** What the shop still owes, by currency, across every card and not just this page. */
+    outstanding: {
+      currency: string;
+      /** Left on active cards that have not run out, in minor units. */
+      amount: number;
+      /** How many cards that is. */
+      cards: number;
+    }[];
+  };
+}
+
+/** The body `issueGiftCard` sends. */
+export interface IssueGiftCardBody {
+  amount: number;
+  currency?: string;
+  recipientEmail?: string;
+  recipientName?: string;
+  message?: string;
+  expiresAt?: string;
+  note?: string;
+  reason?: 'manual' | 'migration_replacement';
+}
+
+/** What `issueGiftCard` answers with. */
+export interface IssueGiftCardResponse {
+  data: {
+    card: GiftCard;
+    /** The full code, 16 characters. Sent this once and never again. */
+    code: string;
+  };
+}
+
+/** What `getGiftCard` answers with. */
+export interface GetGiftCardResponse {
+  data: GiftCardDetail;
+}
+
+/** The body `setGiftCardEnabled` sends. */
+export interface SetGiftCardEnabledBody {
+  /** False switches it off. True, or leaving it out, switches it on. */
+  enabled?: boolean;
+}
+
+/** What `setGiftCardEnabled` answers with. */
+export interface SetGiftCardEnabledResponse {
+  data: GiftCard;
+}
+
 /** The query `listMetafieldDefinitions` takes. */
 export interface ListMetafieldDefinitionsQuery {
   /** Only the fields for this kind of record. Any other value is a 400. */
@@ -2822,6 +6493,392 @@ export interface UploadAppAssetResponse {
     sizeBytes: number;
     /** The hash of the bytes, which names the file. */
     sha256: string;
+  };
+}
+
+/** What `listAppExperiments` answers with. */
+export interface ListAppExperimentsResponse {
+  data: {
+    id: string;
+    /** Eight letters and digits: what the cache key and the cookie carry. */
+    code: string;
+    name: string;
+    hypothesis: string | null;
+    source: 'native' | 'app';
+    /** The app that made it, by slug. */
+    app: string | null;
+    surface: 'render' | 'redirect' | 'functions';
+    pages: string[];
+    /** Basis points of shoppers in the test at all, out of 10,000. */
+    traffic: number;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    touchesPrices: boolean;
+    pricesAcknowledgedAt: string | null;
+    startedAt: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    variants: {
+      key: string;
+      label: string;
+      /** Basis points of the test’s shoppers. */
+      weight: number;
+      override:
+        | {
+            kind: 'theme';
+            page: string;
+            section: string;
+            settings: Record<string, unknown>;
+          }
+        | {
+            kind: 'page_variant';
+            pageId: string;
+            variant: string;
+          }
+        | {
+            kind: 'redirect';
+            path: string;
+          }
+        | {
+            kind: 'app';
+            value: unknown;
+          }
+        | null;
+    }[];
+  }[];
+}
+
+/** The body `createAppExperiment` sends. */
+export interface CreateAppExperimentBody {
+  name: string;
+  hypothesis?: string | null;
+  surface: 'render' | 'redirect' | 'functions';
+  pages: ('home' | 'product' | 'collection' | 'page' | 'article' | 'blog' | 'search' | 'cart')[];
+  traffic?: number;
+  touchesPrices?: boolean;
+  variants: {
+    key: string;
+    label: string;
+    weight: number;
+    override?:
+      | {
+          kind: 'theme';
+          page: 'home' | 'product' | 'collection' | 'page' | 'article' | 'blog' | 'search' | 'cart';
+          section: string;
+          settings: Record<string, unknown>;
+        }
+      | {
+          kind: 'page_variant';
+          pageId: string;
+          variant: string;
+        }
+      | {
+          kind: 'redirect';
+          path: string;
+        }
+      | {
+          kind: 'app';
+          value: unknown;
+        }
+      | null;
+  }[];
+}
+
+/** What `createAppExperiment` answers with. */
+export interface CreateAppExperimentResponse {
+  data: {
+    id: string;
+    /** Eight letters and digits: what the cache key and the cookie carry. */
+    code: string;
+    name: string;
+    hypothesis: string | null;
+    source: 'native' | 'app';
+    /** The app that made it, by slug. */
+    app: string | null;
+    surface: 'render' | 'redirect' | 'functions';
+    pages: string[];
+    /** Basis points of shoppers in the test at all, out of 10,000. */
+    traffic: number;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    touchesPrices: boolean;
+    pricesAcknowledgedAt: string | null;
+    startedAt: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    variants: {
+      key: string;
+      label: string;
+      /** Basis points of the test’s shoppers. */
+      weight: number;
+      override:
+        | {
+            kind: 'theme';
+            page: string;
+            section: string;
+            settings: Record<string, unknown>;
+          }
+        | {
+            kind: 'page_variant';
+            pageId: string;
+            variant: string;
+          }
+        | {
+            kind: 'redirect';
+            path: string;
+          }
+        | {
+            kind: 'app';
+            value: unknown;
+          }
+        | null;
+    }[];
+  };
+}
+
+/** What `getAppExperiment` answers with. */
+export interface GetAppExperimentResponse {
+  data: {
+    id: string;
+    /** Eight letters and digits: what the cache key and the cookie carry. */
+    code: string;
+    name: string;
+    hypothesis: string | null;
+    source: 'native' | 'app';
+    /** The app that made it, by slug. */
+    app: string | null;
+    surface: 'render' | 'redirect' | 'functions';
+    pages: string[];
+    /** Basis points of shoppers in the test at all, out of 10,000. */
+    traffic: number;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    touchesPrices: boolean;
+    pricesAcknowledgedAt: string | null;
+    startedAt: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    variants: {
+      key: string;
+      label: string;
+      /** Basis points of the test’s shoppers. */
+      weight: number;
+      override:
+        | {
+            kind: 'theme';
+            page: string;
+            section: string;
+            settings: Record<string, unknown>;
+          }
+        | {
+            kind: 'page_variant';
+            pageId: string;
+            variant: string;
+          }
+        | {
+            kind: 'redirect';
+            path: string;
+          }
+        | {
+            kind: 'app';
+            value: unknown;
+          }
+        | null;
+    }[];
+  };
+}
+
+/** The body `updateAppExperiment` sends. */
+export interface UpdateAppExperimentBody {
+  name: string;
+  hypothesis?: string | null;
+  surface: 'render' | 'redirect' | 'functions';
+  pages: ('home' | 'product' | 'collection' | 'page' | 'article' | 'blog' | 'search' | 'cart')[];
+  traffic?: number;
+  touchesPrices?: boolean;
+  variants: {
+    key: string;
+    label: string;
+    weight: number;
+    override?:
+      | {
+          kind: 'theme';
+          page: 'home' | 'product' | 'collection' | 'page' | 'article' | 'blog' | 'search' | 'cart';
+          section: string;
+          settings: Record<string, unknown>;
+        }
+      | {
+          kind: 'page_variant';
+          pageId: string;
+          variant: string;
+        }
+      | {
+          kind: 'redirect';
+          path: string;
+        }
+      | {
+          kind: 'app';
+          value: unknown;
+        }
+      | null;
+  }[];
+}
+
+/** What `updateAppExperiment` answers with. */
+export interface UpdateAppExperimentResponse {
+  data: {
+    id: string;
+    /** Eight letters and digits: what the cache key and the cookie carry. */
+    code: string;
+    name: string;
+    hypothesis: string | null;
+    source: 'native' | 'app';
+    /** The app that made it, by slug. */
+    app: string | null;
+    surface: 'render' | 'redirect' | 'functions';
+    pages: string[];
+    /** Basis points of shoppers in the test at all, out of 10,000. */
+    traffic: number;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    touchesPrices: boolean;
+    pricesAcknowledgedAt: string | null;
+    startedAt: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    variants: {
+      key: string;
+      label: string;
+      /** Basis points of the test’s shoppers. */
+      weight: number;
+      override:
+        | {
+            kind: 'theme';
+            page: string;
+            section: string;
+            settings: Record<string, unknown>;
+          }
+        | {
+            kind: 'page_variant';
+            pageId: string;
+            variant: string;
+          }
+        | {
+            kind: 'redirect';
+            path: string;
+          }
+        | {
+            kind: 'app';
+            value: unknown;
+          }
+        | null;
+    }[];
+  };
+}
+
+/** What `changeAppExperiment` answers with. */
+export interface ChangeAppExperimentResponse {
+  data: {
+    id: string;
+    /** Eight letters and digits: what the cache key and the cookie carry. */
+    code: string;
+    name: string;
+    hypothesis: string | null;
+    source: 'native' | 'app';
+    /** The app that made it, by slug. */
+    app: string | null;
+    surface: 'render' | 'redirect' | 'functions';
+    pages: string[];
+    /** Basis points of shoppers in the test at all, out of 10,000. */
+    traffic: number;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    touchesPrices: boolean;
+    pricesAcknowledgedAt: string | null;
+    startedAt: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    variants: {
+      key: string;
+      label: string;
+      /** Basis points of the test’s shoppers. */
+      weight: number;
+      override:
+        | {
+            kind: 'theme';
+            page: string;
+            section: string;
+            settings: Record<string, unknown>;
+          }
+        | {
+            kind: 'page_variant';
+            pageId: string;
+            variant: string;
+          }
+        | {
+            kind: 'redirect';
+            path: string;
+          }
+        | {
+            kind: 'app';
+            value: unknown;
+          }
+        | null;
+    }[];
+  };
+}
+
+/** What `getAppExperimentResults` answers with. */
+export interface GetAppExperimentResultsResponse {
+  data: {
+    id: string;
+    name: string;
+    status: 'draft' | 'running' | 'paused' | 'ended';
+    startedAt: string | null;
+    endedAt: string | null;
+    variants: {
+      key: string;
+      label: string;
+      /** Shoppers who saw this variant, each counted once. */
+      answers: number;
+      /** Shoppers who then ordered, each counted once however often they ordered. */
+      orders: number;
+      rate: number;
+      interval: {
+        low: number;
+        high: number;
+      };
+      difference: {
+        low: number;
+        high: number;
+        estimate: number;
+      } | null;
+    }[];
+    comparable: boolean;
+    stillNeeded: number | null;
+    minPerArm: number;
+  };
+}
+
+/** The body `putAppProductRating` sends. */
+export interface PutAppProductRatingBody {
+  average: number;
+  count: number;
+}
+
+/** What `putAppProductRating` answers with. */
+export interface PutAppProductRatingResponse {
+  data: {
+    productId: string;
+    /** Out of five, to two places. Null once cleared. */
+    average: number | null;
+    /** How many reviews the average is over. 0 once cleared. */
+    count: number;
+    /**
+     * Whether the shop shows your stars now: its merchant chose your app as where its
+     * star ratings come from.
+     */
+    shown: boolean;
   };
 }
 
@@ -3089,6 +7146,201 @@ export interface ListPublicAppRatingsResponse {
   };
 }
 
+/** The query `listPublicThemes` takes. */
+export interface ListPublicThemesQuery {
+  /** Words to search names, taglines, authors and descriptions. */
+  q?: string;
+  /** Only themes written over this Storeware design. */
+  design?: string;
+  sort?: 'best' | 'relevance' | 'popular' | 'newest' | 'name';
+  limit?: number;
+  offset?: number;
+}
+
+/** What `listPublicThemes` answers with. */
+export interface ListPublicThemesResponse {
+  data: {
+    themes: PublicThemeCard[];
+    total: number;
+  };
+}
+
+/** What `listPublicThemeDesigns` answers with. */
+export interface ListPublicThemeDesignsResponse {
+  data: {
+    design: string;
+    themes: number;
+  }[];
+}
+
+/** What `getPublicTheme` answers with. */
+export interface GetPublicThemeResponse {
+  data: {
+    slug: string;
+    name: string;
+    tagline: string | null;
+    authorName: string;
+    /** The Storeware design the theme is written over, `base` for the plain one. */
+    design: string;
+    /** The newest version, which an install takes. */
+    version: number;
+    listedAt: string | null;
+    updatedAt: string | null;
+    /** Merchant shops wearing it live now. */
+    shopsUsing: number;
+    rating: {
+      /** Average stars to one decimal, or null with none. */
+      average: number | null;
+      /** Published ratings from shops still open. */
+      count: number;
+    };
+    /**
+     * What one shop pays, once, in minor units of each currency, every later version
+     * included. Null is free.
+     */
+    prices: {
+      usd: number;
+      gbp: number;
+      eur: number;
+      inr: number;
+    } | null;
+    previews: {
+      url: string;
+      width: number;
+      height: number;
+      alt: string | null;
+    }[];
+    description: string | null;
+    homepageUrl: string | null;
+    /** What changed in the newest version. */
+    releaseNote: string | null;
+    ratings: {
+      summary: {
+        average: number | null;
+        count: number;
+        /** How many ratings gave 5, 4, 3, 2 and 1 stars, in that order. */
+        distribution: number[];
+      };
+      recent: PublicAppRating[];
+    };
+  };
+}
+
+/** The query `listPublicThemeRatings` takes. */
+export interface ListPublicThemeRatingsQuery {
+  limit?: number;
+  offset?: number;
+}
+
+/** What `listPublicThemeRatings` answers with. */
+export interface ListPublicThemeRatingsResponse {
+  data: {
+    summary: {
+      average: number | null;
+      count: number;
+      /** How many ratings gave 5, 4, 3, 2 and 1 stars, in that order. */
+      distribution: number[];
+    };
+    ratings: PublicAppRating[];
+  };
+}
+
+/** The query `listPublicPartners` takes. */
+export interface ListPublicPartnersQuery {
+  /** Words to search names and what agencies say about themselves. */
+  q?: string;
+  /** A two letter country code the agency is in or serves. */
+  country?: string;
+  /** A language code, such as `en` or `de`. */
+  language?: string;
+  service?:
+    | 'shop_setup'
+    | 'design'
+    | 'moving_from_another_platform'
+    | 'apps_and_integrations'
+    | 'marketing'
+    | 'search'
+    | 'photography'
+    | 'ongoing_care';
+  price?: 'small' | 'medium' | 'large';
+  sort?: 'best' | 'newest' | 'name';
+  limit?: number;
+  offset?: number;
+}
+
+/** What `listPublicPartners` answers with. */
+export interface ListPublicPartnersResponse {
+  data: {
+    partners: PublicPartnerCard[];
+    total: number;
+  };
+}
+
+/** What `getPublicPartner` answers with. */
+export interface GetPublicPartnerResponse {
+  data: {
+    slug: string;
+    displayName: string;
+    websiteUrl: string | null;
+    /** Where the agency is, as a two letter country code. */
+    country: string | null;
+    /** The first lines of what the agency says about itself. */
+    summary: string | null;
+    services: (
+      | 'shop_setup'
+      | 'design'
+      | 'moving_from_another_platform'
+      | 'apps_and_integrations'
+      | 'marketing'
+      | 'search'
+      | 'photography'
+      | 'ongoing_care'
+    )[];
+    languages: string[];
+    countriesServed: string[];
+    priceBand: ('small' | 'medium' | 'large') | null;
+    /** Organisations the agency looks after or is credited with now. */
+    clients: number;
+    rating: {
+      /** Average stars to one decimal, or null with none. */
+      average: number | null;
+      count: number;
+    };
+    listedAt: string | null;
+    about: string | null;
+    /** Opens a new shop on Storeware credited to this agency. */
+    startUrl: string;
+    ratings: {
+      summary: {
+        average: number | null;
+        count: number;
+        /** How many ratings gave 5, 4, 3, 2 and 1 stars, in that order. */
+        distribution: number[];
+      };
+      recent: PublicPartnerRating[];
+    };
+  };
+}
+
+/** The query `listPublicPartnerRatings` takes. */
+export interface ListPublicPartnerRatingsQuery {
+  limit?: number;
+  offset?: number;
+}
+
+/** What `listPublicPartnerRatings` answers with. */
+export interface ListPublicPartnerRatingsResponse {
+  data: {
+    summary: {
+      average: number | null;
+      count: number;
+      /** How many ratings gave 5, 4, 3, 2 and 1 stars, in that order. */
+      distribution: number[];
+    };
+    ratings: PublicPartnerRating[];
+  };
+}
+
 /**
  * Every operation of the public API: its method, its path with `{name}` for
  * each path parameter, and the scopes an app needs to call it.
@@ -3132,6 +7384,16 @@ export const operations = {
   duplicateProduct: {
     method: 'POST',
     path: '/api/v1/stores/{storeId}/products/{productId}/duplicate',
+    scopes: ['products:write'],
+  },
+  setProductsStatus: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/products/status',
+    scopes: ['products:write'],
+  },
+  undoProductsStatus: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/products/status/undo',
     scopes: ['products:write'],
   },
   listProductMedia: {
@@ -3329,6 +7591,11 @@ export const operations = {
     path: '/api/v1/stores/{storeId}/collections/{collectionId}/products/{productId}',
     scopes: ['products:write'],
   },
+  restoreProductToCollection: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/collections/{collectionId}/products/{productId}/restore',
+    scopes: ['products:write'],
+  },
   listCollectionMetafields: {
     method: 'GET',
     path: '/api/v1/stores/{storeId}/collections/{collectionId}/metafields',
@@ -3394,6 +7661,408 @@ export const operations = {
     path: '/api/v1/stores/{storeId}/locations/{locationId}',
     scopes: ['products:write'],
   },
+  listMedia: { method: 'GET', path: '/api/v1/stores/{storeId}/media', scopes: ['products:read'] },
+  recordMedia: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/media',
+    scopes: ['products:write'],
+  },
+  requestMediaUpload: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/media/upload-url',
+    scopes: ['products:write'],
+  },
+  updateMedia: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/media/{mediaId}',
+    scopes: ['products:write'],
+  },
+  deleteMedia: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/media/{mediaId}',
+    scopes: ['products:write'],
+  },
+  requestDigitalAssetUpload: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/digital-assets/upload-url',
+    scopes: ['products:write'],
+  },
+  listRedirects: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/redirects',
+    scopes: ['products:read'],
+  },
+  setRedirect: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/redirects',
+    scopes: ['products:write'],
+  },
+  deleteRedirect: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/redirects/{redirectId}',
+    scopes: ['products:write'],
+  },
+  listRelationships: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/relationships',
+    scopes: ['products:read'],
+  },
+  addRelationship: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/relationships',
+    scopes: ['products:write'],
+  },
+  dismissRelationship: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/relationships/{relationshipId}/dismiss',
+    scopes: ['products:write'],
+  },
+  restoreRelationship: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/relationships/{relationshipId}/restore',
+    scopes: ['products:write'],
+  },
+  getMerchandising: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/merchandising',
+    scopes: ['stores:read'],
+  },
+  updateMerchandising: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/merchandising',
+    scopes: ['stores:write'],
+  },
+  getMerchandisingExperiment: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/merchandising/experiment',
+    scopes: ['demand:read'],
+  },
+  setMerchandisingExperiment: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/merchandising/experiment',
+    scopes: ['stores:write', 'demand:read'],
+  },
+  getMerchandisingPerformance: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/merchandising/performance',
+    scopes: ['demand:read'],
+  },
+  searchCatalogue: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/search',
+    scopes: ['products:read'],
+  },
+  listSearchSynonyms: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/search/synonyms',
+    scopes: ['stores:read'],
+  },
+  setSearchSynonym: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/search/synonyms',
+    scopes: ['stores:write'],
+  },
+  deleteSearchSynonym: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/search/synonyms/{synonymId}',
+    scopes: ['stores:write'],
+  },
+  getSearchEngineSettings: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/seo',
+    scopes: ['stores:read'],
+  },
+  updateSearchEngineSettings: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/seo',
+    scopes: ['stores:write'],
+  },
+  listVendors: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/vendors',
+    scopes: ['products:read'],
+  },
+  createVendor: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/vendors',
+    scopes: ['products:write'],
+  },
+  getVendor: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/vendors/{vendorId}',
+    scopes: ['products:read'],
+  },
+  updateVendor: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/vendors/{vendorId}',
+    scopes: ['products:write'],
+  },
+  listPurchaseOrders: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/purchase-orders',
+    scopes: ['products:read'],
+  },
+  createPurchaseOrder: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/purchase-orders',
+    scopes: ['products:write'],
+  },
+  getPurchaseOrder: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}',
+    scopes: ['products:read'],
+  },
+  updatePurchaseOrder: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}',
+    scopes: ['products:write'],
+  },
+  markPurchaseOrderOrdered: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/order',
+    scopes: ['products:write'],
+  },
+  receivePurchaseOrder: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/receive',
+    scopes: ['products:write'],
+  },
+  cancelPurchaseOrder: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/purchase-orders/{purchaseOrderId}/cancel',
+    scopes: ['products:write'],
+  },
+  listStockTransfers: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/stock-transfers',
+    scopes: ['products:read'],
+  },
+  createStockTransfer: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/stock-transfers',
+    scopes: ['products:write'],
+  },
+  getStockTransfer: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/stock-transfers/{transferId}',
+    scopes: ['products:read'],
+  },
+  updateStockTransfer: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/stock-transfers/{transferId}',
+    scopes: ['products:write'],
+  },
+  sendStockTransfer: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/stock-transfers/{transferId}/send',
+    scopes: ['products:write'],
+  },
+  receiveStockTransfer: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/stock-transfers/{transferId}/receive',
+    scopes: ['products:write'],
+  },
+  cancelStockTransfer: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/stock-transfers/{transferId}/cancel',
+    scopes: ['products:write'],
+  },
+  listSupplierConnections: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/suppliers',
+    scopes: ['suppliers:read'],
+  },
+  searchSupplierCatalogue: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/suppliers/{provider}/catalogue',
+    scopes: ['suppliers:read'],
+  },
+  importSupplierProduct: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/suppliers/{provider}/imports',
+    scopes: ['suppliers:write', 'products:write', 'stores:read'],
+  },
+  listMenus: { method: 'GET', path: '/api/v1/stores/{storeId}/menus', scopes: ['content:read'] },
+  createMenu: { method: 'POST', path: '/api/v1/stores/{storeId}/menus', scopes: ['content:write'] },
+  getMenu: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}',
+    scopes: ['content:read'],
+  },
+  updateMenu: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}',
+    scopes: ['content:write'],
+  },
+  deleteMenu: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}',
+    scopes: ['content:write'],
+  },
+  addMenuItem: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/items',
+    scopes: ['content:write'],
+  },
+  updateMenuItem: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/items/{itemId}',
+    scopes: ['content:write'],
+  },
+  deleteMenuItem: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/items/{itemId}',
+    scopes: ['content:write'],
+  },
+  reorderMenu: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/order',
+    scopes: ['content:write'],
+  },
+  listMenuTranslations: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/translations',
+    scopes: ['content:read'],
+  },
+  setMenuTranslations: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/translations',
+    scopes: ['content:write'],
+  },
+  restoreMenu: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/menus/{menuId}/restore',
+    scopes: ['content:write'],
+  },
+  getMenuDrafts: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/menu-drafts',
+    scopes: ['content:read', 'products:read'],
+  },
+  applyMenuDraft: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/menu-drafts/apply',
+    scopes: ['content:write', 'products:read', 'stores:write'],
+  },
+  undoMenuDraft: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/menu-drafts/undo',
+    scopes: ['content:write', 'stores:write'],
+  },
+  listPages: { method: 'GET', path: '/api/v1/stores/{storeId}/pages', scopes: ['content:read'] },
+  createPage: { method: 'POST', path: '/api/v1/stores/{storeId}/pages', scopes: ['content:write'] },
+  getPage: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}',
+    scopes: ['content:read'],
+  },
+  updatePage: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}',
+    scopes: ['content:write'],
+  },
+  deletePage: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}',
+    scopes: ['content:write'],
+  },
+  listPageRevisions: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/revisions',
+    scopes: ['content:read'],
+  },
+  listPageTranslations: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/translations',
+    scopes: ['content:read'],
+  },
+  setPageTranslations: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/translations',
+    scopes: ['content:write'],
+  },
+  listPageVariants: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/variants',
+    scopes: ['content:read'],
+  },
+  createPageVariant: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/variants',
+    scopes: ['content:write'],
+  },
+  updatePageVariant: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/variants/{variantId}',
+    scopes: ['content:write'],
+  },
+  deletePageVariant: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/variants/{variantId}',
+    scopes: ['content:write'],
+  },
+  restorePage: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/pages/{pageId}/restore',
+    scopes: ['content:write'],
+  },
+  listBlogs: { method: 'GET', path: '/api/v1/stores/{storeId}/blogs', scopes: ['content:read'] },
+  createBlog: { method: 'POST', path: '/api/v1/stores/{storeId}/blogs', scopes: ['content:write'] },
+  getBlog: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}',
+    scopes: ['content:read'],
+  },
+  updateBlog: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}',
+    scopes: ['content:write'],
+  },
+  deleteBlog: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}',
+    scopes: ['content:write'],
+  },
+  listArticles: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles',
+    scopes: ['content:read'],
+  },
+  createArticle: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles',
+    scopes: ['content:write'],
+  },
+  getArticle: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}',
+    scopes: ['content:read'],
+  },
+  updateArticle: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}',
+    scopes: ['content:write'],
+  },
+  deleteArticle: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}',
+    scopes: ['content:write'],
+  },
+  listArticleRevisions: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/revisions',
+    scopes: ['content:read'],
+  },
+  listArticleTranslations: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/translations',
+    scopes: ['content:read'],
+  },
+  setArticleTranslations: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/blogs/{blogId}/articles/{articleId}/translations',
+    scopes: ['content:write'],
+  },
   listShippingClasses: {
     method: 'GET',
     path: '/api/v1/stores/{storeId}/shipping-classes',
@@ -3412,6 +8081,112 @@ export const operations = {
   deleteShippingClass: {
     method: 'DELETE',
     path: '/api/v1/stores/{storeId}/shipping-classes/{classId}',
+    scopes: ['stores:write'],
+  },
+  listShippingZones: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/shipping-zones',
+    scopes: ['stores:read'],
+  },
+  createShippingZone: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/shipping-zones',
+    scopes: ['stores:write'],
+  },
+  updateShippingZone: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/shipping-zones/{zoneId}',
+    scopes: ['stores:write'],
+  },
+  deleteShippingZone: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/shipping-zones/{zoneId}',
+    scopes: ['stores:write'],
+  },
+  createShippingRate: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates',
+    scopes: ['stores:write'],
+  },
+  updateShippingRate: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates/{rateId}',
+    scopes: ['stores:write'],
+  },
+  deleteShippingRate: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/shipping-zones/{zoneId}/rates/{rateId}',
+    scopes: ['stores:write'],
+  },
+  listShippingPackages: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/shipping/packages',
+    scopes: ['stores:read'],
+  },
+  createShippingPackage: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/shipping/packages',
+    scopes: ['stores:write'],
+  },
+  updateShippingPackage: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/shipping/packages/{packageId}',
+    scopes: ['stores:write'],
+  },
+  deleteShippingPackage: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/shipping/packages/{packageId}',
+    scopes: ['stores:write'],
+  },
+  setShipFromAddress: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/shipping/ship-from',
+    scopes: ['stores:write'],
+  },
+  listTaxClasses: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/tax-classes',
+    scopes: ['stores:read'],
+  },
+  createTaxClass: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/tax-classes',
+    scopes: ['stores:write'],
+  },
+  countTaxClassRates: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/tax-classes/{classId}',
+    scopes: ['stores:read'],
+  },
+  renameTaxClass: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/tax-classes/{classId}',
+    scopes: ['stores:write'],
+  },
+  deleteTaxClass: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/tax-classes/{classId}',
+    scopes: ['stores:write'],
+  },
+  listTaxRates: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/tax-rates',
+    scopes: ['stores:read'],
+  },
+  replaceTaxRates: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/tax-rates',
+    scopes: ['stores:write'],
+  },
+  listMarkets: { method: 'GET', path: '/api/v1/stores/{storeId}/markets', scopes: ['stores:read'] },
+  createMarket: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/markets',
+    scopes: ['stores:write'],
+  },
+  deleteMarket: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/markets/{marketId}',
     scopes: ['stores:write'],
   },
   listOrders: { method: 'GET', path: '/api/v1/stores/{storeId}/orders', scopes: ['orders:read'] },
@@ -3439,6 +8214,11 @@ export const operations = {
     method: 'POST',
     path: '/api/v1/stores/{storeId}/orders/authentications/{sessionId}',
     scopes: ['orders:write'],
+  },
+  listHeldOrderAdvice: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/orders/approvals',
+    scopes: ['orders:read'],
   },
   decideOrderApproval: {
     method: 'POST',
@@ -3545,6 +8325,11 @@ export const operations = {
     path: '/api/v1/stores/{storeId}/return-reasons',
     scopes: ['orders:write'],
   },
+  listReturnReasons: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/return-reasons',
+    scopes: ['orders:read'],
+  },
   voidFulfillment: {
     method: 'DELETE',
     path: '/api/v1/stores/{storeId}/orders/{orderId}/fulfillments/{fulfillmentId}',
@@ -3568,6 +8353,16 @@ export const operations = {
   releaseOrderHold: {
     method: 'DELETE',
     path: '/api/v1/stores/{storeId}/orders/{orderId}/hold',
+    scopes: ['orders:write'],
+  },
+  archiveOrder: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/orders/{orderId}/archive',
+    scopes: ['orders:write'],
+  },
+  unarchiveOrder: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/orders/{orderId}/archive',
     scopes: ['orders:write'],
   },
   listOrderFacets: {
@@ -3613,6 +8408,283 @@ export const operations = {
   requestReturn: {
     method: 'POST',
     path: '/api/v1/stores/{storeId}/orders/{orderId}/returns',
+    scopes: ['orders:write'],
+  },
+  listReturns: { method: 'GET', path: '/api/v1/stores/{storeId}/returns', scopes: ['orders:read'] },
+  getReturn: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}',
+    scopes: ['orders:read'],
+  },
+  decideReturn: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}',
+    scopes: ['orders:write'],
+  },
+  receiveReturn: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}/receipt',
+    scopes: ['orders:write'],
+  },
+  resolveReturn: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}/resolve',
+    scopes: ['orders:write'],
+  },
+  getReturnReplacement: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}/exchange',
+    scopes: ['orders:read'],
+  },
+  chooseReturnReplacement: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}/exchange',
+    scopes: ['orders:write'],
+  },
+  placeReturnReplacement: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/returns/{returnId}/exchange/place',
+    scopes: ['orders:write'],
+  },
+  updateReturnReason: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/return-reasons/{reasonId}',
+    scopes: ['orders:write'],
+  },
+  createCheckoutSession: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/checkout',
+    scopes: ['orders:write'],
+  },
+  getCheckoutSession: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}',
+    scopes: ['orders:read'],
+  },
+  updateCheckoutSession: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}',
+    scopes: ['orders:write'],
+  },
+  cancelCheckoutSession: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}',
+    scopes: ['orders:write'],
+  },
+  addCheckoutItem: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}/items',
+    scopes: ['orders:write'],
+  },
+  setCheckoutItemQuantity: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}/items/{itemId}',
+    scopes: ['orders:write'],
+  },
+  removeCheckoutItem: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}/items/{itemId}',
+    scopes: ['orders:write'],
+  },
+  completeCheckoutSession: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/checkout/{sessionId}/complete',
+    scopes: ['orders:write'],
+  },
+  listSubscriptions: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/subscriptions',
+    scopes: ['subscriptions:read'],
+  },
+  getSubscriptionHealth: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/subscriptions/health',
+    scopes: ['analytics:read'],
+  },
+  getSubscription: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}',
+    scopes: ['subscriptions:read'],
+  },
+  cancelSubscription: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}',
+    scopes: ['subscriptions:write'],
+  },
+  listSubscriptionBillingAttempts: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/attempts',
+    scopes: ['subscriptions:read'],
+  },
+  setSubscriptionLines: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/lines',
+    scopes: ['subscriptions:write'],
+  },
+  pauseSubscription: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/pause',
+    scopes: ['subscriptions:write'],
+  },
+  resumeSubscription: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/resume',
+    scopes: ['subscriptions:write'],
+  },
+  skipSubscriptionDelivery: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/skip',
+    scopes: ['subscriptions:write'],
+  },
+  rescheduleSubscription: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/reschedule',
+    scopes: ['subscriptions:write'],
+  },
+  setSubscriptionPaymentMethod: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/subscriptions/{subscriptionId}/payment-method',
+    scopes: ['subscriptions:write'],
+  },
+  listSellingPlanGroups: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups',
+    scopes: ['subscriptions:read'],
+  },
+  createSellingPlanGroup: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups',
+    scopes: ['subscriptions:write'],
+  },
+  getSellingPlanGroup: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}',
+    scopes: ['subscriptions:read'],
+  },
+  updateSellingPlanGroup: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}',
+    scopes: ['subscriptions:write'],
+  },
+  archiveSellingPlanGroup: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}',
+    scopes: ['subscriptions:write'],
+  },
+  addSellingPlan: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}/plans',
+    scopes: ['subscriptions:write'],
+  },
+  listSellingPlanGroupProducts: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products',
+    scopes: ['subscriptions:read'],
+  },
+  addSellingPlanGroupProducts: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products',
+    scopes: ['subscriptions:write'],
+  },
+  setSellingPlanGroupProducts: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products',
+    scopes: ['subscriptions:write'],
+  },
+  removeSellingPlanGroupProduct: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/selling-plan-groups/{groupId}/products/{productId}',
+    scopes: ['subscriptions:write'],
+  },
+  updateSellingPlan: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/selling-plans/{planId}',
+    scopes: ['subscriptions:write'],
+  },
+  archiveSellingPlan: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/selling-plans/{planId}',
+    scopes: ['subscriptions:write'],
+  },
+  listCompanies: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/companies',
+    scopes: ['companies:read'],
+  },
+  createCompany: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/companies',
+    scopes: ['companies:write'],
+  },
+  getCompany: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}',
+    scopes: ['companies:read'],
+  },
+  updateCompany: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}',
+    scopes: ['companies:write'],
+  },
+  archiveCompany: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}',
+    scopes: ['companies:write'],
+  },
+  listCompanyBuyers: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}/buyers',
+    scopes: ['companies:read'],
+  },
+  addCompanyBuyer: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}/buyers',
+    scopes: ['companies:write'],
+  },
+  removeCompanyBuyer: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}/buyers/{customerId}',
+    scopes: ['companies:write'],
+  },
+  setCompanyPriceList: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/companies/{companyId}/price-list',
+    scopes: ['discounts:write'],
+  },
+  listQuotes: { method: 'GET', path: '/api/v1/stores/{storeId}/quotes', scopes: ['orders:read'] },
+  createQuote: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/quotes',
+    scopes: ['orders:write'],
+  },
+  sendOrReviseQuote: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/quotes/{sessionId}',
+    scopes: ['orders:write'],
+  },
+  setQuoteLineDiscount: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/quotes/{sessionId}/lines/{lineId}',
+    scopes: ['orders:write'],
+  },
+  getTermsMandate: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/terms',
+    scopes: ['stores:read'],
+  },
+  listTermsOffers: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/terms/offers',
+    scopes: ['orders:read'],
+  },
+  getTermsOffer: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/terms/offers/{offerId}',
+    scopes: ['orders:read'],
+  },
+  decideTermsOffer: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/terms/offers/{offerId}',
     scopes: ['orders:write'],
   },
   getPayoutSummary: {
@@ -3720,6 +8792,166 @@ export const operations = {
     path: '/api/v1/stores/{storeId}/customers/{customerId}/memory',
     scopes: ['customers:write'],
   },
+  listDiscounts: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/discounts',
+    scopes: ['discounts:read'],
+  },
+  createDiscount: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/discounts',
+    scopes: ['discounts:write'],
+  },
+  listShopDiscountRules: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/discounts/rules',
+    scopes: ['discounts:read'],
+  },
+  getDiscount: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}',
+    scopes: ['discounts:read'],
+  },
+  updateDiscount: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}',
+    scopes: ['discounts:write'],
+  },
+  endDiscount: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}',
+    scopes: ['discounts:write'],
+  },
+  restoreDiscount: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}/restore',
+    scopes: ['discounts:write'],
+  },
+  listDiscountRules: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}/rules',
+    scopes: ['discounts:read'],
+  },
+  setDiscountRules: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/discounts/{discountId}/rules',
+    scopes: ['discounts:write'],
+  },
+  listAutomations: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations',
+    scopes: ['automations:read'],
+  },
+  createAutomation: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/automations',
+    scopes: ['automations:write'],
+  },
+  listAutomationRecipes: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations/recipes',
+    scopes: ['automations:read'],
+  },
+  installAutomationRecipe: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/automations/recipes',
+    scopes: ['automations:write'],
+  },
+  getAutomation: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}',
+    scopes: ['automations:read'],
+  },
+  saveAutomationDraft: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}',
+    scopes: ['automations:write'],
+  },
+  archiveAutomation: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}',
+    scopes: ['automations:write'],
+  },
+  pauseAutomation: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}/pause',
+    scopes: ['automations:write'],
+  },
+  listAutomationRuns: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}/runs',
+    scopes: ['automations:read'],
+  },
+  getAutomationResults: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}/results',
+    scopes: ['automations:read'],
+  },
+  backtestAutomation: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}/backtest',
+    scopes: ['automations:read'],
+  },
+  getLatestAutomationBacktest: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/automations/{automationId}/backtest',
+    scopes: ['automations:read'],
+  },
+  listPriceLists: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/price-lists',
+    scopes: ['discounts:read'],
+  },
+  createPriceList: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/price-lists',
+    scopes: ['discounts:write'],
+  },
+  getPriceList: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/price-lists/{priceListId}',
+    scopes: ['discounts:read'],
+  },
+  updatePriceList: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/price-lists/{priceListId}',
+    scopes: ['discounts:write'],
+  },
+  archivePriceList: {
+    method: 'DELETE',
+    path: '/api/v1/stores/{storeId}/price-lists/{priceListId}',
+    scopes: ['discounts:write'],
+  },
+  listPriceListPrices: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/price-lists/{priceListId}/prices',
+    scopes: ['discounts:read'],
+  },
+  setPriceListPrices: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/price-lists/{priceListId}/prices',
+    scopes: ['discounts:write'],
+  },
+  listGiftCards: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/gift-cards',
+    scopes: ['orders:read'],
+  },
+  issueGiftCard: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/gift-cards',
+    scopes: ['orders:write'],
+  },
+  getGiftCard: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/gift-cards/{giftCardId}',
+    scopes: ['orders:read'],
+  },
+  setGiftCardEnabled: {
+    method: 'PATCH',
+    path: '/api/v1/stores/{storeId}/gift-cards/{giftCardId}',
+    scopes: ['orders:write'],
+  },
   listMetafieldDefinitions: {
     method: 'GET',
     path: '/api/v1/stores/{storeId}/metafield-definitions',
@@ -3762,6 +8994,41 @@ export const operations = {
   creditAppShop: { method: 'POST', path: '/api/v1/app-billing/credits', scopes: [] },
   getAppSettings: { method: 'GET', path: '/api/v1/app/settings', scopes: [] },
   uploadAppAsset: { method: 'POST', path: '/api/v1/app/assets', scopes: [] },
+  listAppExperiments: {
+    method: 'GET',
+    path: '/api/v1/app/experiments',
+    scopes: ['experiments:read'],
+  },
+  createAppExperiment: {
+    method: 'POST',
+    path: '/api/v1/app/experiments',
+    scopes: ['experiments:write'],
+  },
+  getAppExperiment: {
+    method: 'GET',
+    path: '/api/v1/app/experiments/{experimentId}',
+    scopes: ['experiments:read'],
+  },
+  updateAppExperiment: {
+    method: 'PUT',
+    path: '/api/v1/app/experiments/{experimentId}',
+    scopes: ['experiments:write'],
+  },
+  changeAppExperiment: {
+    method: 'POST',
+    path: '/api/v1/app/experiments/{experimentId}/{action}',
+    scopes: ['experiments:write'],
+  },
+  getAppExperimentResults: {
+    method: 'GET',
+    path: '/api/v1/app/experiments/{experimentId}/results',
+    scopes: ['experiments:read'],
+  },
+  putAppProductRating: {
+    method: 'PUT',
+    path: '/api/v1/app/products/{productId}/rating',
+    scopes: ['reviews:write'],
+  },
   fireAppTrigger: { method: 'POST', path: '/api/v1/app/events', scopes: [] },
   getAutomationVocabulary: {
     method: 'GET',
@@ -3773,6 +9040,21 @@ export const operations = {
   listPublicAppCollections: { method: 'GET', path: '/api/v1/public/apps/collections', scopes: [] },
   getPublicApp: { method: 'GET', path: '/api/v1/public/apps/{slug}', scopes: [] },
   listPublicAppRatings: { method: 'GET', path: '/api/v1/public/apps/{slug}/ratings', scopes: [] },
+  listPublicThemes: { method: 'GET', path: '/api/v1/public/themes', scopes: [] },
+  listPublicThemeDesigns: { method: 'GET', path: '/api/v1/public/themes/designs', scopes: [] },
+  getPublicTheme: { method: 'GET', path: '/api/v1/public/themes/{slug}', scopes: [] },
+  listPublicThemeRatings: {
+    method: 'GET',
+    path: '/api/v1/public/themes/{slug}/ratings',
+    scopes: [],
+  },
+  listPublicPartners: { method: 'GET', path: '/api/v1/public/partners', scopes: [] },
+  getPublicPartner: { method: 'GET', path: '/api/v1/public/partners/{slug}', scopes: [] },
+  listPublicPartnerRatings: {
+    method: 'GET',
+    path: '/api/v1/public/partners/{slug}/ratings',
+    scopes: [],
+  },
 } as const;
 
 export type OperationId = keyof typeof operations;

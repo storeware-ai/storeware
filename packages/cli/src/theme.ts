@@ -28,6 +28,7 @@ import {
 import { requireCredentials, loadConfig, type Credentials } from './config';
 import type { Args } from './args';
 import type { CommandId } from './commands';
+import type { THEME_MARKET_COMMANDS } from './theme-market';
 
 /**
  * The theme commands: a shop's look, on disk.
@@ -129,10 +130,16 @@ export class ThemeError extends Error {
  * doing its best with a newer file means reporting a theme as valid when this
  * release cannot see half of what it says.
  *
- * Bumped when the file SHAPE changes, which has happened once, when art
- * direction was added. A new section type does not bump it.
+ * Bumped when the file SHAPE changes, which has happened twice: art direction
+ * in 2, then the header and footer (`chrome`), band copy (`copy`) and carried
+ * pictures (`assets`) in 3. A new section type does not bump it.
+ *
+ * It sat at 2 for a while after the platform wrote 3, so `theme validate`
+ * refused every file `theme pull` wrote. Version 3 only added optional fields,
+ * and this CLI sends them on untouched (`push` sends the whole file, `release`
+ * maps them into the version), so reading 3 loses nothing it used to read.
  */
-export const KNOWN_THEME_FILE_VERSION = 2;
+export const KNOWN_THEME_FILE_VERSION = 3;
 
 export interface ThemeFile {
   storeware: 'theme';
@@ -216,7 +223,7 @@ const isPageType = (value: string): value is PageType =>
  * is its own small confusion, and the length is capped so one field cannot push
  * the rest of the report off the screen.
  */
-function printable(value: string, max = 120): string {
+export function printable(value: string, max = 120): string {
   // eslint-disable-next-line no-control-regex
   const tamed = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, '?');
   return tamed.length > max ? `${tamed.slice(0, max - 1)}\u2026` : tamed;
@@ -909,7 +916,7 @@ function themePath(args: Args, fallback = 'theme.json'): string {
   return resolve(process.cwd(), args.positional(0) ?? fallback);
 }
 
-async function readThemeFile(path: string): Promise<unknown> {
+export async function readThemeFile(path: string): Promise<unknown> {
   let source: string;
 
   try {
@@ -1174,7 +1181,8 @@ async function publish(args: Args): Promise<void> {
 /**
  * Each theme command, by its id in `./commands`, which is where its usage,
  * its help and its docs page are written. The CLI's entry point runs these
- * from the same table as every other command.
+ * from the same table as every other command. The marketplace's theme
+ * commands are in `./theme-market`.
  */
 export const THEME_COMMANDS = {
   'theme.init': init,
@@ -1183,4 +1191,7 @@ export const THEME_COMMANDS = {
   'theme.push': push,
   'theme.preview': preview,
   'theme.publish': publish,
-} satisfies Record<Extract<CommandId, `theme.${string}`>, (args: Args) => Promise<void>>;
+} satisfies Record<
+  Exclude<Extract<CommandId, `theme.${string}`>, keyof typeof THEME_MARKET_COMMANDS>,
+  (args: Args) => Promise<void>
+>;

@@ -397,6 +397,14 @@ storefront_visible = true
       ).toThrow(ManifestError);
     }
   });
+
+  it('refuses a slug a developer area page already answers to', () => {
+    for (const page of ['asked-for', 'earnings', 'payouts', 'themes']) {
+      expect(() => parseManifest(withLine('slug = "hello-storeware"', `slug = "${page}"`))).toThrow(
+        /developer area/,
+      );
+    }
+  });
 });
 
 describe('what an app charges', () => {

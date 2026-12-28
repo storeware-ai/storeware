@@ -39,6 +39,16 @@ function installation(overrides: Partial<HostedInstallation> = {}): HostedInstal
 function fakeHost(rows: HostedInstallation[]) {
   const asked: string[] = [];
   const data = new Map<string, AppDataEntry>();
+  let version = 0;
+  // Every call takes a trip, so requests made at once interleave as they do
+  // over the service binding.
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const keep = (installationId: string, key: string, value: unknown): AppDataEntry => {
+    version += 1;
+    const entry = { key, value, updatedAt: '2026-11-09T12:00:00.000Z', version };
+    data.set(`${installationId}:${key}`, entry);
+    return entry;
+  };
   const host: StorewareHost = {
     async installation(by) {
       if ('installationId' in by) {
@@ -51,13 +61,35 @@ function fakeHost(rows: HostedInstallation[]) {
     },
     async dataGet(installationId, key) {
       asked.push(`get:${installationId}:${key}`);
-      return data.get(`${installationId}:${key}`) ?? null;
+      // Read where the data is, then a copy travels back, as over RPC.
+      const held = structuredClone(data.get(`${installationId}:${key}`) ?? null);
+      await tick();
+      return held;
     },
     async dataPut(installationId, key, value) {
       asked.push(`put:${installationId}:${key}`);
-      const entry = { key, value, updatedAt: '2026-11-09T12:00:00.000Z' };
-      data.set(`${installationId}:${key}`, entry);
-      return entry;
+      await tick();
+      return keep(installationId, key, value);
+    },
+    async dataPutIfVersion(installationId, key, value, version) {
+      asked.push(`putIfVersion:${installationId}:${key}:${version}`);
+      await tick();
+      const current = data.get(`${installationId}:${key}`) ?? null;
+      if ((current?.version ?? 0) !== version) return { ok: false, current };
+      return { ok: true, entry: keep(installationId, key, value) };
+    },
+    async dataIncrement(installationId, key, options) {
+      asked.push(`increment:${installationId}:${key}`);
+      await tick();
+      // One step, as the platform does it under the installation's lock.
+      const held = data.get(`${installationId}:${key}`)?.value as
+        Record<string, number> | undefined;
+      const field = options?.path?.[0];
+      const by = options?.by ?? 1;
+      const value = field
+        ? { ...held, [field]: (held?.[field] ?? 0) + by }
+        : ((held as unknown as number | undefined) ?? 0) + by;
+      return keep(installationId, key, value);
     },
     async dataDelete(installationId, key) {
       asked.push(`delete:${installationId}:${key}`);
@@ -428,6 +460,114 @@ describe('an installation’s data', () => {
     await expect(data.get('k'.repeat(201))).rejects.toThrow('at most 200 characters');
     await expect(data.put('big', 'x'.repeat(70 * 1024))).rejects.toThrow('at most 64 KB');
     await expect(data.put('nothing', undefined)).rejects.toThrow('something JSON can hold');
+    await expect(data.putIfVersion('k', 1, -1)).rejects.toThrow('A version is');
+    await expect(data.increment('k', { by: Number.NaN })).rejects.toThrow('finite number');
+    await expect(data.increment('k', { path: Array(9).fill('a') })).rejects.toThrow('8 fields');
+    await expect(data.increment('k', { path: [''] })).rejects.toThrow('A field in a path');
     expect(asked).toEqual([]);
+  });
+
+  it('writes on top of what was read, and hands back what is there when someone wrote first', async () => {
+    const { host } = fakeHost([installation()]);
+    const data = appData(envWith(host), 'inst-1');
+    const first = await data.putIfVersion('n', 1, 0);
+    if (!first.ok) throw new Error('expected the first write to land');
+    expect(await data.putIfVersion('n', 9, 0)).toEqual({ ok: false, current: first.entry });
+    const second = await data.putIfVersion('n', 2, first.entry.version);
+    expect(second).toMatchObject({ ok: true, entry: { value: 2 } });
+    expect(await data.putIfVersion('n', 3, first.entry.version)).toMatchObject({
+      ok: false,
+      current: { value: 2 },
+    });
+  });
+
+  /*
+   * What lost an event on production on 2026-11-30: the sample pixel took six
+   * and kept five, the lost one in the same second as another. Each request
+   * read the counts, added one and put them back.
+   */
+  describe('twenty requests counting at once', () => {
+    const counted = async (count: (data: ReturnType<typeof appData>) => Promise<unknown>) => {
+      const { host } = fakeHost([installation()]);
+      const data = appData(envWith(host), 'inst-1');
+      await Promise.all(Array.from({ length: 20 }, () => count(data)));
+      return (await data.get<{ views: number }>('counts'))?.value.views;
+    };
+
+    it('lose counts when each reads, adds and puts', async () => {
+      const kept = await counted(async (data) => {
+        const held = (await data.get<{ views: number }>('counts'))?.value ?? { views: 0 };
+        await data.put('counts', { views: held.views + 1 });
+      });
+      expect(kept).toBeLessThan(20);
+    });
+
+    it('keep every one with update', async () => {
+      const kept = await counted((data) =>
+        data.update<{ views: number }>('counts', (held) => ({ views: (held?.views ?? 0) + 1 }), {
+          attempts: 50,
+        }),
+      );
+      expect(kept).toBe(20);
+    });
+
+    it('keep every one with increment', async () => {
+      const kept = await counted((data) => data.increment('counts', { path: ['views'] }));
+      expect(kept).toBe(20);
+    });
+  });
+
+  it('writes nothing when the change leaves the value as it was', async () => {
+    const { host, asked } = fakeHost([installation()]);
+    const data = appData(envWith(host), 'inst-1');
+    const held = { n: 1 };
+    await data.put('k', held);
+    const entry = await data.update<{ n: number }>('k', (current) => current!);
+    expect(entry?.value).toEqual({ n: 1 });
+    expect(await data.update<{ n: number }>('k', () => ({ n: 1 }))).toMatchObject({
+      value: { n: 1 },
+    });
+    expect(await data.update('missing', () => undefined)).toBeNull();
+    expect(asked.filter((line) => line.startsWith('putIfVersion'))).toEqual([]);
+  });
+
+  // Changing the value handed over and returning it is ordinary JavaScript,
+  // and must still be written.
+  it('writes a change made in place to the value it was handed', async () => {
+    const { host } = fakeHost([installation()]);
+    const data = appData(envWith(host), 'inst-1');
+    await data.put('k', { views: 1 });
+    const entry = await data.update<{ views: number }>('k', (held) => {
+      held!.views += 1;
+      return held!;
+    });
+    expect(entry?.value).toEqual({ views: 2 });
+    expect((await data.get<{ views: number }>('k'))?.value).toEqual({ views: 2 });
+  });
+
+  it('takes a bounded number of tries', async () => {
+    const { host } = fakeHost([installation()]);
+    const data = appData(envWith(host), 'inst-1');
+    for (const bad of [Number.NaN, Infinity]) {
+      await expect(data.update('k', () => 1, { attempts: bad })).rejects.toThrow('finite number');
+    }
+  });
+
+  it('gives up with a reason when every try is beaten', async () => {
+    const { host } = fakeHost([installation()]);
+    const data = appData(envWith(host), 'inst-1');
+    await data.put('k', 0);
+    // Another writer lands between every read and write.
+    const busy = {
+      ...host,
+      dataPutIfVersion: async () => ({
+        ok: false as const,
+        current: await host.dataPut('inst-1', 'k', 0),
+      }),
+    };
+    const beaten = appData(envWith(busy), 'inst-1');
+    await expect(beaten.update<number>('k', (n) => (n ?? 0) + 1, { attempts: 3 })).rejects.toThrow(
+      '3 tries',
+    );
   });
 });

@@ -1,16 +1,17 @@
 # @storeware/theme-schema
 
-The vocabulary a Storeware theme is written in: the 45 sections a shop page is
-built from, the settings each one takes, the ten tokens a shop may restyle, and
-the parsers that read all three.
+The vocabulary a Storeware theme is written in: the 53 sections a shop page is
+built from, the settings each one takes, the twelve tokens a shop may restyle,
+and the parsers that read all three.
 
 ```bash
 npm install @storeware/theme-schema
 ```
 
-`zod` is the only runtime dependency, and it is the only one there will ever be.
-A change here that needed a database, an environment variable or a network call
-would be a change belonging on the other side of the line.
+There are two runtime dependencies: `zod`, and `css-tree`, which the `./sheet`
+subpath uses to check a theme author's own stylesheet. A change here that needed
+a database, an environment variable or a network call would be a change belonging
+on the other side of the line.
 
 ## A theme is data, not code
 
@@ -51,13 +52,13 @@ can legitimately take, which is what `isColour`, `isLength` and `isFontStack` do
 
 ## What is in it
 
-| Module          | What it holds                                                                           |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `sections.ts`   | The registry: every section type, the pages it may sit on, its settings and its blocks  |
-| `layout.ts`     | A page as stored, and the parsers that turn a stored template into sections for a page  |
-| `tokens.ts`     | The ten tokens a shop may set, the CSS they render to, and the check each value passes  |
-| `presets.ts`    | Named looks a section may be drawn in, folded into the registry as an ordinary `select` |
-| `css-values.ts` | `isColour`, `isLength`, `isFontStack`: what a merchant may put in a CSS value           |
+| Module          | What it holds                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `sections.ts`   | The registry: every section type, the pages it may sit on, its settings and its blocks    |
+| `layout.ts`     | A page as stored, and the parsers that turn a stored template into sections for a page    |
+| `tokens.ts`     | The twelve tokens a shop may set, the CSS they render to, and the check each value passes |
+| `presets.ts`    | Named looks a section may be drawn in, folded into the registry as an ordinary `select`   |
+| `css-values.ts` | `isColour`, `isLength`, `isFontStack`: what a merchant may put in a CSS value             |
 
 A section is declared once and read from everywhere. The admin draws its controls
 from `sectionDefinitionViews()`, the storefront reads a stored band with
@@ -191,9 +192,11 @@ more field.
 by the same handle the shop's own URLs use. A handle that resolves to nothing
 renders no band rather than an error.
 
-**Pictures are absent on purpose.** A `media` setting holds a UUID belonging to
-one shop's storage, which means nothing in another's, so a theme meant to travel
-carries no pictures and the shop importing it chooses its own.
+**A picture is named by a key, not an id.** A `media` setting in a shop's own
+layout holds a UUID belonging to that shop's storage, which means nothing in
+another's. A theme meant to travel names each picture `asset:<name>` and carries
+the pictures with it. The file above names none, so the shop importing it chooses
+its own.
 
 **`storeware`, `version` and `name` are the platform's envelope**, not this
 package's. What this package validates is `tokens` and each array under
@@ -225,8 +228,8 @@ whose type this release does not build is an error naming it:
 home.1: carousel_3d is not a section this platform builds.
 ```
 
-Turning the ten tokens into a stylesheet block is one call. `themeCss(tokens)`
-returns exactly this, and nothing that failed its check appears in it:
+Turning the tokens into a stylesheet block is one call. For the file above,
+`themeCss(tokens)` returns exactly this, and nothing that failed its check appears in it:
 
 ```css
 :root {
@@ -280,6 +283,22 @@ Three failure modes are deliberately not the same size:
 A `select` is decoration, and a shop losing its whole hero because a preset was
 renamed is strictly worse than that hero rendering in the look it had before
 anybody chose one. A media id that does not parse is not decoration.
+
+## Checking an author's stylesheet
+
+A listed theme may bring a stylesheet of its own over one of Storeware's designs.
+`checkThemeSheet` is the check the CLI runs before upload and the API runs at
+publish, so an author reads the same list of problems from both. It lives behind
+a subpath, so nothing else pays for the CSS parser.
+
+```ts
+import { checkThemeSheet } from '@storeware/theme-schema/sheet';
+
+const { css, problems } = checkThemeSheet(source);
+```
+
+`css` is the cleaned sheet inside the theme layer, or `null` when anything was
+refused. A sheet may fetch nothing: no `url()`, no `@import`, no `@font-face`.
 
 ## The compatibility promise
 

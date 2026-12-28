@@ -26,10 +26,19 @@
  *
  * ## The direction of the dependency
  *
- * This package depends on `zod` and on nothing else, ever. The platform imports
+ * This entry depends on `zod` and on nothing else, ever. The platform imports
  * it; it never imports the platform. A change here that needed a database, an
  * environment variable or a network call would be a change that belongs on the
  * other side of the line.
+ *
+ * ## The one place CSS comes in
+ *
+ * `@storeware/theme-schema/sheet` is the exception to "no css field kind", and
+ * it is a subpath rather than an export here so this entry stays as small as
+ * it says: a developer selling a theme may add a stylesheet over one of the
+ * platform's designs, and that subpath (with `css-tree`, a pure parser, as its
+ * one dependency) checks and cleans it. Nothing in a sheet runs; what it may
+ * not do is written at the top of `./sheet.ts`.
  */
 
 export { isColour, isLength, isFontStack } from './css-values';

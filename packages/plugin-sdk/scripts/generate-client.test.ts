@@ -35,17 +35,33 @@ describe('the generated API client', () => {
 
   it('has a method for every operation in the document', () => {
     const document = readDocument();
-    const ids = Object.values(document.paths).flatMap((item) =>
-      Object.values(item).map((operation) => operation.operationId),
-    );
+    const operations = Object.values(document.paths).flatMap((item) => Object.values(item));
     const api = generateClient(document)['api.ts'] ?? '';
-    for (const id of ids) expect(api).toContain(`${id}: call('${id}'),`);
+    for (const operation of operations) {
+      const line = `${operation.operationId}: call('${operation.operationId}'),`;
+      // The shop front's own calls take a token no app holds, so they are left out.
+      if (operation['x-storeware-storefront']) expect(api).not.toContain(line);
+      else expect(api).toContain(line);
+    }
   });
 
   it('stops on a schema keyword it cannot type, rather than guessing', () => {
     const document: OpenApiDocument = {
       openapi: '3.1.0',
-      paths: {},
+      paths: {
+        '/api/v1/odd': {
+          get: {
+            operationId: 'getOdd',
+            responses: {
+              '200': {
+                content: {
+                  'application/json': { schema: { $ref: '#/components/schemas/Odd' } },
+                },
+              },
+            },
+          },
+        },
+      },
       components: { schemas: { Odd: { type: 'string', contentEncoding: 'base64' } } },
     };
     expect(() => generateClient(document)).toThrow(/contentEncoding/);

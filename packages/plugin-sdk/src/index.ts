@@ -1,6 +1,7 @@
 export {
   verifyWebhook,
   verifySignedRequest,
+  verifyPixelDelivery,
   WebhookVerificationError,
   SIGNATURE_HEADER,
   KIND_HEADER,
@@ -8,12 +9,16 @@ export {
   DEFAULT_TOLERANCE_SECONDS,
   type SignedRequestKind,
   type StorewareEvent,
+  type PixelDelivery,
   type VerifySignedRequestOptions,
   type VerifyWebhookOptions,
 } from './webhooks';
 export {
   verifyBlockRequest,
   verifySectionRequest,
+  verifyProductCardsRequest,
+  type BlockBasket,
+  type ProductCardsRequest,
   type StorefrontBlockRequest,
   type StorefrontSectionRequest,
 } from './blocks';
@@ -26,6 +31,16 @@ export {
   type DeliveryRatesAnswer,
   type DeliveryRatesRequest,
 } from './rates';
+export {
+  verifySearchRequest,
+  verifySuggestRequest,
+  searchAnswer,
+  suggestAnswer,
+  type SearchAnswer,
+  type SearchFacet,
+  type SearchRequest,
+  type SuggestAnswer,
+} from './search';
 export {
   verifyProxyRequest,
   PROXY_HEADER,
@@ -96,7 +111,13 @@ export {
   MAX_SELECTION,
   isIndexAction,
   STOREFRONT_BLOCKS,
+  WEB_PIXEL_EVENTS,
+  PIXEL_CONSENT,
+  MAX_WEB_PIXELS,
+  MAX_PIXEL_GZIP_BYTES,
   type PluginManifest,
+  type WebPixel,
+  type WebPixelEventName,
   type AdminExtensionPoint,
   type StorefrontBlock,
 } from './manifest';
@@ -130,8 +151,12 @@ export {
   APP_DATA_MAX_KEYS,
   APP_DATA_MAX_TOTAL_BYTES,
   APP_DATA_MAX_VALUE_BYTES,
+  APP_DATA_INCREMENT_MAX_DEPTH,
+  APP_DATA_UPDATE_ATTEMPTS,
+  APP_DATA_UPDATE_MAX_ATTEMPTS,
   type AppData,
   type AppDataEntry,
+  type AppDataPutResult,
   type HostedAppOptions,
   type HostedEnv,
   type HostedInstallation,

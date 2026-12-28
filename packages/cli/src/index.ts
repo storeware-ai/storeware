@@ -13,7 +13,6 @@ import { FUNCTION_KINDS, type FunctionKind } from '@storeware/plugin-sdk/functio
 import { spawn } from 'node:child_process';
 import {
   ApiError,
-  applyManifest,
   createDevelopmentStore,
   createTestOrder,
   fetchMe,
@@ -31,8 +30,6 @@ import {
   submitListing,
   signOut,
   triggerWebhook,
-  uploadBundle,
-  type ApplyResult,
   type AppRequest,
 } from './api';
 import { parseArgs } from './args';
@@ -63,8 +60,10 @@ import {
 } from './functions';
 import { LoginError, pollForTokens, startDeviceLogin } from './oauth';
 import { THEME_COMMANDS, ThemeError } from './theme';
+import { THEME_MARKET_COMMANDS } from './theme-market';
 import { isTemplate, safeName, scaffold, storewareVersions, TEMPLATES } from './scaffold';
 import { serveMcp } from './mcp';
+import { deployApp, deployLines, submitLines } from './deploy';
 import { ImportError, reportLines, runImportShopify } from './import-shopify';
 import { CloudflaredError } from './cloudflared';
 import {
@@ -72,7 +71,6 @@ import {
   consoleFailed,
   consoleLine,
   HostingError,
-  withRuntimeBundle,
   type ConsoleEntry,
 } from './hosting';
 
@@ -267,113 +265,14 @@ async function validate(): Promise<void> {
   }
 }
 
-/**
- * The code of an app Storeware hosts, uploaded, and the manifest text to send
- * with its hash in `runtime.bundle`.
- *
- * A bundle is kept under its app, so an app that does not exist yet is
- * registered first, as a draft naming no bundle, and the code follows. That
- * draft is the one release the server lets go without code; nobody can
- * install it, and the release sent straight after replaces it.
- */
-async function deployHostedCode(
-  credentials: Credentials,
-  source: string,
-  slug: string,
-  main: string,
-): Promise<{ source: string; sha256: string; bytes: number; registered: ApplyResult | null }> {
-  out(`Bundling ${main}`);
-  const bundle = await bundleHostedApp(dirname(manifestPath()), main);
-  let registered: ApplyResult | null = null;
-  const upload = () => uploadBundle(credentials, slug, bundle.sha256, bundle.bytes);
-  try {
-    await upload();
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) throw error;
-    registered = await applyManifest(credentials, withRuntimeBundle(source, null), false);
-    out(`Registered ${registered.clientId} as a draft, to keep its code under.`);
-    await upload();
-  }
-  return {
-    source: withRuntimeBundle(source, bundle.sha256),
-    sha256: bundle.sha256,
-    bytes: bundle.bytes.byteLength,
-    registered,
-  };
-}
-
 async function apply(): Promise<void> {
-  const written = await readManifest();
-  // Parsed locally first, so an obvious mistake is caught without a round trip
-  // and without a half-written registration.
-  const manifest = parseManifest(written);
-
-  const credentials = requireCredentials(await loadConfig());
-  const hosted = manifest.runtime
-    ? await deployHostedCode(credentials, written, manifest.app.slug, manifest.runtime.main)
-    : null;
-  const source = hosted?.source ?? written;
-  const sent = await applyManifest(credentials, source, has('publish'));
-  // The secret is handed over once, by whichever call registered the app.
-  const clientSecret = sent.clientSecret ?? hosted?.registered?.clientSecret;
-  const result = {
-    ...sent,
-    created: sent.created || hosted?.registered?.created === true,
-    ...(clientSecret ? { clientSecret } : {}),
-  };
-
+  const deployed = await deployApp(
+    requireCredentials(await loadConfig()),
+    { folder: dirname(manifestPath()), source: await readManifest(), publish: has('publish') },
+    { onStep: out },
+  );
   out('');
-  out(result.created ? `Registered ${result.clientId}` : `Updated ${result.clientId}`);
-  out('');
-  out(`  client_id      ${result.clientId}`);
-
-  if (result.clientSecret) {
-    out(`  client_secret  ${result.clientSecret}`);
-    out('');
-    out('  The secret is shown once. Store it now; it cannot be read back.');
-  }
-
-  out(`  scopes         ${result.scopes.join(' ')}`);
-  out(`  extensions     ${result.extensions}`);
-  out(`  mcp tools      ${result.mcpTools}`);
-  if (result.release) {
-    out(
-      `  release        ${result.release.version}${result.release.created ? '' : ' (unchanged, same bytes)'}`,
-    );
-  }
-
-  if (hosted) {
-    out(`  hosted at      ${hostedAppOrigin(manifest.app.slug)}`);
-    out(`  code           ${hosted.sha256.slice(0, 12)} (${Math.ceil(hosted.bytes / 1024)} KB)`);
-  }
-
-  if (result.removedScopes.length > 0) {
-    out('');
-    out(`  Dropped since the last version: ${result.removedScopes.join(', ')}.`);
-  }
-
-  const shops = result.installations;
-  if (shops && shops.advanced + shops.pending > 0) {
-    out('');
-    if (shops.advanced > 0) {
-      out(`  ${shops.advanced} shop(s) now run this release: it reaches no further than before.`);
-    }
-    if (shops.pending > 0) {
-      out(
-        `  ${shops.pending} shop(s) keep the release they approved until their merchant approves this one,`,
-      );
-      out('  because it asks for more: a new scope, event, host, panel, tool or field.');
-    }
-  }
-
-  if (!has('publish')) {
-    out('');
-    out('  This is a draft, so merchants cannot install it. Add --publish when ready.');
-  }
-  if (hosted) {
-    out('');
-    out('  Hosting is in beta. `storeware app logs --console` shows what the code logs.');
-  }
+  for (const line of deployLines(deployed)) out(line);
   out('');
 }
 
@@ -733,13 +632,7 @@ async function appSubmit(): Promise<void> {
   const slug = await slugHere();
   const sent = await submitListing(creds, slug);
   if (has('json')) return json(sent);
-  out(
-    sent.state === 'published'
-      ? `Listing version ${sent.version} of ${slug} is published. It needed no reviewer.`
-      : `Listing version ${sent.version} of ${slug} is waiting for a reviewer.`,
-  );
-  if (typeof sent.queuePosition === 'number') out(`  Place in the queue: ${sent.queuePosition}.`);
-  out(`  Follow it at ${creds.adminUrl.replace(/\/$/, '')}/developer/${slug}/review`);
+  for (const line of submitLines(slug, sent, creds.adminUrl)) out(line);
 }
 
 /** `function sample <kind>`: an input to start from, valid for that kind. */
@@ -912,6 +805,12 @@ const theme =
   () =>
     THEME_COMMANDS[id](args);
 
+/** A theme marketplace command, the same way. */
+const market =
+  (id: keyof typeof THEME_MARKET_COMMANDS): Handler =>
+  () =>
+    THEME_MARKET_COMMANDS[id](args);
+
 /** What each command in `./commands` does. A command without one fails the type check. */
 export const HANDLERS = {
   login,
@@ -942,6 +841,13 @@ export const HANDLERS = {
   'theme.push': theme('theme.push'),
   'theme.preview': theme('theme.preview'),
   'theme.publish': theme('theme.publish'),
+  'theme.listing.create': market('theme.listing.create'),
+  'theme.listing.show': market('theme.listing.show'),
+  'theme.listing.edit': market('theme.listing.edit'),
+  'theme.release': market('theme.release'),
+  'theme.dev': market('theme.dev'),
+  'theme.versions': market('theme.versions'),
+  'theme.withdraw': market('theme.withdraw'),
 } satisfies Record<CommandId, Handler>;
 
 /** The usage for a group's word: the theme commands for `theme`, everything otherwise. */

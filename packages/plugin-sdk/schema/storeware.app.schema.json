@@ -331,7 +331,8 @@
                   "storefront.product.below_description",
                   "storefront.product.above_add_to_cart",
                   "storefront.cart.summary",
-                  "storefront.collection.header"
+                  "storefront.collection.header",
+                  "storefront.product.card"
                 ],
                 "description": "Where on the shop front the block appears."
               },
@@ -389,6 +390,83 @@
             "additionalProperties": false
           },
           "description": "Up to ten sections a merchant can place on any page from the page editor."
+        },
+        "embeds": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "handle": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,31}$",
+                "description": "Its name in the app, in lower_snake_case. It never changes."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "What the merchant sees, such as Reviews stars."
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "One line about what it does, shown to the merchant."
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The file `storeware app deploy` bundles into one script, such as src/embed.ts."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "Written by `storeware app deploy`. Do not edit it."
+              },
+              "consent": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["analytics", "marketing", "preferences", "sale"]
+                },
+                "description": "The parts of the shopper’s answer it waits for: analytics, marketing, preferences, sale. Leave it empty only when it keeps nothing and tells nobody about the shopper."
+              },
+              "connect_hosts": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 253,
+                  "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+                },
+                "description": "The hosts it may call from the page. With frame_hosts, at most ten."
+              },
+              "frame_hosts": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 253,
+                  "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+                },
+                "description": "The hosts it may show in a frame on the page."
+              },
+              "pages": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["home", "product", "collection", "search", "page", "blog"]
+                },
+                "description": "Where it runs: home, product, collection, search, page or blog. Never the basket, checkout or a shopper’s own pages."
+              }
+            },
+            "required": ["handle", "name", "source", "pages"],
+            "additionalProperties": false
+          },
+          "description": "Up to three scripts of your own on the shop’s pages, with the whole page in reach. Each change to one is read by a person at Storeware, and each merchant switches it on."
         }
       },
       "description": "Panels in the admin and blocks on the shop front."
@@ -672,6 +750,47 @@
       "additionalProperties": false,
       "description": "Where your app takes part in checkout."
     },
+    "search": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where Storeware asks what a shopper searched for. Answer within 600 ms. Needs products:read."
+        },
+        "suggest_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where Storeware asks what a shopper is typing in the search box. Answer within 250 ms."
+        }
+      },
+      "required": ["url"],
+      "additionalProperties": false,
+      "description": "Answer the shop’s search with product ids. The merchant turns it on, and the shop’s own search answers if you are slow."
+    },
+    "experiments": {
+      "type": "object",
+      "properties": {
+        "surfaces": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["render", "redirect", "functions"]
+          },
+          "description": "What your tests may change: render (a band’s settings, a landing page’s composition, or a value for your blocks), redirect (half a page’s shoppers sent to another page) or functions (a value for your checkout functions)."
+        },
+        "prices": {
+          "default": false,
+          "type": "boolean",
+          "description": "true if a variant may change what a shopper is charged. Such a test waits for the merchant to confirm the EU price rules."
+        }
+      },
+      "required": ["surfaces"],
+      "additionalProperties": false,
+      "description": "A/B tests on the shop front, made through /api/v1/app/experiments. Needs experiments:write. The merchant can pause or end them."
+    },
     "runtime": {
       "type": "object",
       "properties": {
@@ -907,6 +1026,102 @@
         }
       },
       "description": "Tools your app adds to every assistant on a shop."
+    },
+    "web_pixels": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,31}$",
+            "description": "Its name in the app, in lower_snake_case. It never changes."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "What the merchant sees, such as Visit counter."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The pixel’s code, such as src/pixel.ts. Deploy bundles it, at most 32 KB gzipped."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Written by `storeware app deploy`. Do not edit it."
+          },
+          "consent": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["analytics", "marketing", "preferences", "sale"]
+            },
+            "description": "What the shopper must allow first: analytics, marketing, preferences or sale. Every one listed must be a yes."
+          },
+          "events": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "page_viewed",
+                "product_viewed",
+                "collection_viewed",
+                "search_submitted",
+                "cart_viewed",
+                "product_added_to_cart",
+                "checkout_started",
+                "checkout_completed",
+                "experiment_exposed",
+                "app_block_viewed",
+                "app_block_clicked"
+              ]
+            },
+            "description": "Which shop events the pixel hears, such as page_viewed and checkout_completed."
+          },
+          "connect_hosts": {
+            "default": [],
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+            },
+            "description": "Up to ten hosts the pixel may send to from the shopper’s browser, such as collect.example.com. Nothing else is reachable."
+          },
+          "settings": {
+            "default": [],
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,63}$"
+            },
+            "description": "Keys of [[settings]] the pixel is handed. They are in the page, so never a secret."
+          },
+          "customer_data": {
+            "default": "none",
+            "type": "string",
+            "enum": ["none", "hashed"],
+            "description": "none, or hashed: a finished checkout sent from the server also carries the buyer’s email and phone as SHA-256."
+          },
+          "server_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where Storeware also sends the events from its own servers, signed."
+          }
+        },
+        "required": ["handle", "name", "source", "consent", "events"],
+        "additionalProperties": false
+      },
+      "description": "Up to three pixels: code that runs on the shop’s pages in a sealed frame, only after the shopper agrees, and hears what happened there."
     },
     "assistant": {
       "type": "object",

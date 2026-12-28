@@ -69,6 +69,534 @@ export interface AppUsage {
   terms: string | null;
 }
 
+export interface Article {
+  id: string;
+  storeId: string;
+  blogId: string;
+  /** The last part of its address. Unique within its blog, not across the shop. */
+  handle: string;
+  title: string;
+  bodyHtml: string;
+  /** The short text on the blog’s list of posts. Null to use the start of the post. */
+  excerpt: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
+  shareImageMediaId: string | null;
+  /** Who wrote it. Null when the shop itself did. */
+  authorName: string | null;
+  authorBio: string | null;
+  authorImageMediaId: string | null;
+  tags: string[];
+  /**
+   * Null while it is a draft. A time to come means it goes live then; a time gone
+   * means it is live.
+   */
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** The handle of the blog it is in. */
+  blogHandle: string;
+  blogTitle: string;
+  /** Where it is on the shop front: `/blogs/{blogHandle}/{handle}`. */
+  path: string;
+}
+
+export interface Automation {
+  id: string;
+  name: string;
+  /**
+   * `draft`: never switched on. `armed`: running. `paused`: switched off.
+   * `archived`.
+   */
+  status: 'draft' | 'armed' | 'paused' | 'archived';
+  /**
+   * What wakes it, such as `checkout.expired.v1`. Null for a schedule or a manual
+   * rule, and with no version.
+   */
+  triggerTopic: string | null;
+  triggerKind: ('event' | 'schedule' | 'manual' | 'app') | null;
+  /** The number of the version that runs. Null until armed. */
+  liveVersion: number | null;
+  /** The number of the latest saved version. */
+  draftVersion: number | null;
+  /** Runs in a row that failed. Too many pauses it. */
+  consecutiveFailures: number;
+  /**
+   * Why it is paused. `merchant`: somebody paused it. `repeated_failures`: it kept
+   * failing. `armer_lost_access`: the person who switched it on left the shop or
+   * lost a permission it needs. `app_removed`: an app it uses was taken out.
+   * `merchant_undid`: people took its tag off too many orders. `blast_radius`: it
+   * would have reached too many people at once.
+   */
+  pausedReason:
+    | (
+        | 'repeated_failures'
+        | 'blast_radius'
+        | 'merchant'
+        | 'armer_lost_access'
+        | 'app_removed'
+        | 'merchant_undid'
+      )
+    | null;
+  armedAt: string | null;
+  /** Switched on without a test of the version it runs. Stays true while it runs. */
+  armedWithoutBacktest: boolean;
+  createdAt: string;
+  /**
+   * The version `recipe` and `rendered` are: the live one, or the draft when none is
+   * live.
+   */
+  versionId: string | null;
+  /**
+   * The rule as it is kept. A rule that sends email also carries the exits every
+   * such rule must have. Null when there is no version, or the kept one no longer
+   * reads as a rule.
+   */
+  recipe: {
+    dsl: 1;
+    name: string;
+    description: string;
+    trigger:
+      | {
+          kind: 'event';
+          topic:
+            | 'order.created.v1'
+            | 'order.paid.v1'
+            | 'order.invoiced.v1'
+            | 'order.refunded.v1'
+            | 'order.canceled.v1'
+            | 'order.disputed.v1'
+            | 'checkout.started.v1'
+            | 'checkout.expired.v1'
+            | 'checkout.canceled.v1'
+            | 'cart.abandoned.v1'
+            | 'product.browsed.v1'
+            | 'fulfillment.created.v1'
+            | 'fulfillment.updated.v1'
+            | 'inventory.adjusted.v1'
+            | 'return.requested.v1'
+            | 'return.received.v1'
+            | 'return.resolved.v1'
+            | 'subscription.charged.v1'
+            | 'subscription.renewal_upcoming.v1'
+            | 'subscription.payment_failed.v1'
+            | 'subscription.canceled.v1'
+            | 'payment_method.expiring.v1'
+            | 'customer.created.v1'
+            | 'customer.subscribed.v1'
+            | 'customer.lapsed.v1'
+            | 'customer.birthday.v1'
+            | 'customer.consent_withdrawn.v1'
+            | 'company.applied.v1';
+        }
+      | {
+          kind: 'schedule';
+          every: 'daily' | 'weekly' | 'monthly';
+          hour: number;
+          weekday?:
+            'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+          dayOfMonth?: number;
+        }
+      | {
+          kind: 'manual';
+        }
+      | {
+          kind: 'app';
+          topic: 'app.trigger_fired.v1';
+          app: string;
+          trigger: string;
+        };
+    when: {
+      field: string;
+      op:
+        | 'eq'
+        | 'ne'
+        | 'gt'
+        | 'gte'
+        | 'lt'
+        | 'lte'
+        | 'in'
+        | 'not_in'
+        | 'contains'
+        | 'exists'
+        | 'missing';
+      value?:
+        | string
+        | number
+        | boolean
+        | {
+            amount: number;
+            currency: string;
+          }
+        | string[];
+    }[];
+    steps:
+      | {
+          type: 'send_email';
+          id: string;
+          to: 'event_customer' | 'order_buyer' | 'staff';
+          marketing: boolean;
+          subject: string;
+          heading: string;
+          body: string;
+          basketLink: boolean;
+          reviewLink: boolean;
+          productLink: boolean;
+          shopLink: boolean;
+        }
+      | {
+          type: 'notify_waiting';
+          id: string;
+          subject: string;
+          heading: string;
+          body: string;
+          maxRecipients: number;
+        }
+      | {
+          type: 'wait';
+          id: string;
+          seconds: number;
+        }
+      | {
+          type: 'stop_if';
+          id: string;
+          exit:
+            | 'order_placed'
+            | 'checkout_completed'
+            | 'subscription_charged'
+            | 'customer_unsubscribed'
+            | 'stock_ran_out';
+        }
+      | {
+          type: 'tag_customer';
+          id: string;
+          add: string[];
+          remove: string[];
+        }
+      | {
+          type: 'tag_order';
+          id: string;
+          add: string[];
+          remove: string[];
+          maxPerDay: number;
+        }
+      | {
+          type: 'add_to_segment';
+          id: string;
+          segmentId: string;
+        }
+      | {
+          type: 'remove_from_segment';
+          id: string;
+          segmentId: string;
+        }
+      | {
+          type: 'attach_discount';
+          id: string;
+          discountId: string;
+        }
+      | {
+          type: 'notify_staff';
+          id: string;
+          subject: string;
+          body: string;
+        }
+      | {
+          type: 'emit_event';
+          id: string;
+          name: string;
+          note?: string;
+        }
+      | {
+          type: 'app_action';
+          id: string;
+          app: string;
+          action: string;
+          fields: Record<string, string | number | boolean>;
+        }[];
+    exitWhen: (
+      | 'order_placed'
+      | 'checkout_completed'
+      | 'subscription_charged'
+      | 'customer_unsubscribed'
+      | 'stock_ran_out'
+    )[];
+  } | null;
+  /** The rule in plain words, line by line, fixed when the version was saved. */
+  rendered: string[];
+}
+
+export interface AutomationBacktest {
+  /** False when this rule cannot be tested. Nothing is counted then. */
+  supported: boolean;
+  /** Why not, in words: a schedule or manual rule has no history to replay. */
+  unsupportedBecause?: string;
+  /** How many days were replayed: 30. */
+  windowDays: number;
+  /** When the window starts. Empty when not supported. */
+  from: string;
+  /** When it ends. Empty when not supported. */
+  to: string;
+  /** The event that was replayed. */
+  topic: string | null;
+  /** Events of that kind in the window. */
+  candidates: number;
+  /** Of those, the ones where every condition held. */
+  matched: number;
+  /** Of those, the ones that would really have gone ahead. */
+  wouldHaveRun: number;
+  /** Matches that would not have been emailed, and why. */
+  withheld: {
+    reason: 'no_address' | 'no_consent' | 'suppressed';
+    count: number;
+  }[];
+  /** How many different people would have been emailed. */
+  distinctRecipients: number;
+  /** The most emails any one person would have had. */
+  mostToOnePerson: number;
+  /** Fields the events did not carry, so a condition on them could not be checked. */
+  unreadable: string[];
+  /** A few matches to look at, up to five. */
+  samples: {
+    occurredAt: string;
+    /** Why this one was picked to show. */
+    chosenBecause: string;
+    subject: {
+      email?: string;
+      orderId?: string;
+      sessionId?: string;
+    };
+    steps: {
+      id: string;
+      type: string;
+      detail?: string;
+    }[];
+    /** The email as it would have been built. Null when the rule sends none. */
+    email: {
+      subject: string;
+      html: string;
+    } | null;
+  }[];
+}
+
+export interface AutomationResults {
+  /** Runs started, whether or not they sent anything. */
+  runs: number;
+  sent: number;
+  delivered: number;
+  /** A rough figure: some inboxes load pictures before anybody reads. */
+  opened: number;
+  clicked: number;
+  orders: number;
+  revenue: {
+    currency: string;
+    amount: number;
+  }[];
+}
+
+export interface Blog {
+  id: string;
+  storeId: string;
+  /** The first part of the address of the blog and of every post in it. */
+  handle: string;
+  title: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
+  shareImageMediaId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Where the blog is on the shop front: `/blogs/{handle}`. */
+  path: string;
+  /** Where its feed is, for feed readers: `/blogs/{handle}.atom`. */
+  feedPath: string;
+}
+
+export interface CheckoutSession {
+  session: {
+    id: string;
+    storeId: string;
+    /**
+     * The customer it is for, when one is named. Their prices and account apply to the
+     * basket.
+     */
+    customerId: string | null;
+    /**
+     * `building` while goods go in, `needs_details` until it has a buyer, an address
+     * and a delivery choice, then `ready` to be placed.
+     */
+    status:
+      | 'building'
+      | 'needs_details'
+      | 'ready'
+      | 'needs_shopper'
+      | 'needs_auth'
+      | 'needs_approval'
+      | 'quoted'
+      | 'placing'
+      | 'placed'
+      | 'canceled'
+      | 'expired';
+    currency: string;
+    locale: string | null;
+    buyerEmail: string | null;
+    buyerFirstName: string | null;
+    buyerLastName: string | null;
+    buyerPhone: string | null;
+    shippingAddress: {
+      name?: string;
+      /** Empty when only a country and postcode were given. */
+      line_one: string;
+      line_two?: string;
+      /** Empty when only a country and postcode were given. */
+      city: string;
+      state?: string;
+      country: string;
+      postal_code: string;
+    } | null;
+    billingAddress: {
+      name?: string;
+      /** Empty when only a country and postcode were given. */
+      line_one: string;
+      line_two?: string;
+      /** Empty when only a country and postcode were given. */
+      city: string;
+      state?: string;
+      country: string;
+      postal_code: string;
+    } | null;
+    /** The ways it can be delivered to the address given, and what each costs. */
+    fulfillmentOptions: {
+      type: 'shipping' | 'digital' | 'pickup' | 'local_delivery';
+      /** Send this as `fulfillmentOptionId` to choose it. */
+      id: string;
+      title: string;
+      description?: string;
+      carrier?: string;
+      earliest_delivery_time?: string;
+      latest_delivery_time?: string;
+      /** Minor units. */
+      amount: number;
+      /** On a `pickup` option: where the order is collected. */
+      location?: {
+        id: string;
+        name: string;
+        address: {
+          name?: string;
+          line_one: string;
+          line_two?: string;
+          city: string;
+          state?: string;
+          country: string;
+          postal_code: string;
+        };
+        instructions?: string;
+        readyMinutes?: number;
+      };
+      /**
+       * A download bought by an agent from a shop that taxes by place: send the buyer’s
+       * address.
+       */
+      addressForTax?: true;
+      /**
+       * The shop could not work out tax for the address given. Check it with the buyer
+       * and send it again; the basket waits at `needs_details` until then.
+       */
+      addressUnplaceable?: true;
+    }[];
+    selectedFulfillmentOptionId: string | null;
+    fulfillmentQuoteKey: string | null;
+    fulfillmentQuotedAt: string | null;
+    fulfillmentQuote: unknown;
+    functionResults: unknown;
+    discountId: string | null;
+    discountCode: string | null;
+    /**
+     * The goods before discounts, in minor units of `currency` (1999 is 19.99). Every
+     * amount here is in minor units.
+     */
+    subtotalAmount: number;
+    /** Everything discounts take off, including off delivery. */
+    discountAmount: number;
+    /** Delivery, after any discount on it. */
+    fulfillmentAmount: number;
+    /** Tax, including any on delivery. */
+    taxAmount: number;
+    fulfillmentTaxAmount: number;
+    fulfillmentDiscountAmount: number;
+    companyId: string | null;
+    priceListId: string | null;
+    purchaseOrderNumber: string | null;
+    manualTermsDays: number | null;
+    markedPaid: boolean;
+    taxCalculationId: string | null;
+    taxCollecting: boolean;
+    /** What the order will come to. */
+    totalAmount: number;
+    /**
+     * Store credit put towards it. The total does not change for it; the card is asked
+     * for the rest.
+     */
+    creditAppliedAmount: number;
+    creditAccountId: string | null;
+    /** Who opened it. */
+    origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported' | 'subscription';
+    agentId: string | null;
+    conversationId: string | null;
+    referralId: string | null;
+    adLinkId: string | null;
+    attribution: unknown;
+    termsOfferId: string | null;
+    idempotencyKey: string | null;
+    quoteTokenHash: string | null;
+    quoteVersion: number;
+    quoteSentAt: string | null;
+    quoteExpiresAt: string | null;
+    quoteAcceptedAt: string | null;
+    quoteDeclinedAt: string | null;
+    paymentAuthTokenHash: string | null;
+    paymentAuthExpiresAt: string | null;
+    /** When it lapses if nothing changes. Each change moves this a week on. */
+    expiresAt: string | null;
+    completedAt: string | null;
+    canceledAt: string | null;
+    acceptsMarketing: boolean | null;
+    startedEmittedAt: string | null;
+    abandonedEmittedAt: string | null;
+    updatedEmittedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  items: {
+    id: string;
+    sessionId: string;
+    storeId: string;
+    variantId: string;
+    productId: string;
+    quantity: number;
+    title: string;
+    variantTitle: string | null;
+    productHandle: string | null;
+    sku: string | null;
+    imageUrl: string | null;
+    /** One unit, in minor units, as priced when it went in. */
+    unitAmount: number;
+    /** Every unit on the line, before discount and tax. */
+    subtotalAmount: number;
+    priceListId: string | null;
+    listUnitAmount: number | null;
+    discountAmount: number;
+    manualDiscountAmount: number;
+    taxAmount: number;
+    sellingPlanId: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+}
+
 export interface Collection {
   id: string;
   storeId: string;
@@ -78,6 +606,9 @@ export interface Collection {
   parentId: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
+  shareImageMediaId: string | null;
   kind: 'manual' | 'automatic';
   /** What an automatic collection matches. Empty on a manual one. */
   rules: {
@@ -98,6 +629,166 @@ export interface Collection {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Company {
+  id: string;
+  storeId: string;
+  /** The business’s name. */
+  name: string;
+  /**
+   * A short name for the account: small letters, numbers and hyphens. Unique in the
+   * shop.
+   */
+  slug: string;
+  /**
+   * `pending` is waiting to be let in, `active` trades, and `archived` has stopped.
+   * Only an `active` account gets its agreed prices.
+   */
+  status: 'pending' | 'active' | 'archived';
+  /** Whether its orders are free of tax, as for a business that resells. */
+  taxExempt: boolean;
+  /** The certificate or number that shows it may buy free of tax. */
+  taxExemptionReference: string | null;
+  /**
+   * Days it has to pay a bill. Null pays at the till; 0 is due when the bill
+   * arrives.
+   */
+  paymentTermsNetDays: number | null;
+  /**
+   * The most it may owe at once, in minor units of `creditCurrency` (1999 is 19.99).
+   * Null is no limit.
+   */
+  creditLimitAmount: number | null;
+  /** Three letters, such as `GBP`. */
+  creditCurrency: string | null;
+  /**
+   * The price list it pays from. Null pays the shop’s own prices. Set it with the
+   * price list call.
+   */
+  priceListId: string | null;
+  /** The merchant’s own note. Never shown to the buyer. */
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CompanyBuyer {
+  companyId: string;
+  /** The customer who buys on the account. */
+  customerId: string;
+  storeId: string;
+  /**
+   * `buyer` places orders. `admin` is who the shop speaks to about the account’s
+   * bills.
+   */
+  role: 'buyer' | 'admin';
+  /** When they were put on the account. */
+  createdAt: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+export interface CompanyDetail {
+  id: string;
+  storeId: string;
+  /** The business’s name. */
+  name: string;
+  /**
+   * A short name for the account: small letters, numbers and hyphens. Unique in the
+   * shop.
+   */
+  slug: string;
+  /**
+   * `pending` is waiting to be let in, `active` trades, and `archived` has stopped.
+   * Only an `active` account gets its agreed prices.
+   */
+  status: 'pending' | 'active' | 'archived';
+  /** Whether its orders are free of tax, as for a business that resells. */
+  taxExempt: boolean;
+  /** The certificate or number that shows it may buy free of tax. */
+  taxExemptionReference: string | null;
+  /**
+   * Days it has to pay a bill. Null pays at the till; 0 is due when the bill
+   * arrives.
+   */
+  paymentTermsNetDays: number | null;
+  /**
+   * The most it may owe at once, in minor units of `creditCurrency` (1999 is 19.99).
+   * Null is no limit.
+   */
+  creditLimitAmount: number | null;
+  /** Three letters, such as `GBP`. */
+  creditCurrency: string | null;
+  /**
+   * The price list it pays from. Null pays the shop’s own prices. Set it with the
+   * price list call.
+   */
+  priceListId: string | null;
+  /** The merchant’s own note. Never shown to the buyer. */
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** The people who buy on it, by email. */
+  buyers: CompanyBuyer[];
+}
+
+export interface CompanySummary {
+  id: string;
+  storeId: string;
+  /** The business’s name. */
+  name: string;
+  /**
+   * A short name for the account: small letters, numbers and hyphens. Unique in the
+   * shop.
+   */
+  slug: string;
+  /**
+   * `pending` is waiting to be let in, `active` trades, and `archived` has stopped.
+   * Only an `active` account gets its agreed prices.
+   */
+  status: 'pending' | 'active' | 'archived';
+  /** Whether its orders are free of tax, as for a business that resells. */
+  taxExempt: boolean;
+  /** The certificate or number that shows it may buy free of tax. */
+  taxExemptionReference: string | null;
+  /**
+   * Days it has to pay a bill. Null pays at the till; 0 is due when the bill
+   * arrives.
+   */
+  paymentTermsNetDays: number | null;
+  /**
+   * The most it may owe at once, in minor units of `creditCurrency` (1999 is 19.99).
+   * Null is no limit.
+   */
+  creditLimitAmount: number | null;
+  /** Three letters, such as `GBP`. */
+  creditCurrency: string | null;
+  /**
+   * The price list it pays from. Null pays the shop’s own prices. Set it with the
+   * price list call.
+   */
+  priceListId: string | null;
+  /** The merchant’s own note. Never shown to the buyer. */
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** How many people buy on it. */
+  buyerCount: number;
+}
+
+export interface ContentRevision {
+  id: string;
+  /** The title before the edit. */
+  title: string;
+  /** The words before the edit. */
+  bodyHtml: string | null;
+  /** Who made the edit: `staff` (a person), `plugin` (an app), `agent` or `system`. */
+  actorType: string;
+  actorId: string | null;
+  /** When the edit replaced this. */
+  createdAt: string;
 }
 
 export interface Customer {
@@ -133,6 +824,7 @@ export interface Customer {
   taxExemptionReference: string | null;
   /** The merchant’s own note. Never shown to the customer. */
   note: string | null;
+  birthday: string | null;
   /**
    * When they last signed in with this email. Cleared when the email is changed,
    * until they sign in again.
@@ -196,6 +888,7 @@ export interface CustomerSummary {
   taxExemptionReference: string | null;
   /** The merchant’s own note. Never shown to the customer. */
   note: string | null;
+  birthday: string | null;
   /**
    * When they last signed in with this email. Cleared when the email is changed,
    * until they sign in again.
@@ -227,6 +920,81 @@ export interface DigitalAsset {
   sizeBytes: number | null;
   /** How many times each buyer may download it. Null is no limit. */
   downloadLimit: number | null;
+  createdAt: string;
+}
+
+export interface Discount {
+  id: string;
+  storeId: string;
+  /** What a shopper types, in capitals with no spaces. Null on an automatic discount. */
+  code: string | null;
+  title: string;
+  kind: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+  /**
+   * `code`: a shopper types the code. `automatic`: it applies when the basket
+   * qualifies.
+   */
+  trigger: 'code' | 'automatic';
+  /**
+   * Basis points for `percentage` (1000 is 10%), minor units of `currency` for
+   * `fixed_amount`. Zero for `free_shipping` and `buy_x_get_y`.
+   */
+  value: number;
+  /** Set only on `fixed_amount`. */
+  currency: string | null;
+  /** The basket must reach this, in minor units, before it applies. */
+  minimumSubtotal: number | null;
+  /** How many orders may use it in all. Null for no limit. */
+  usageLimit: number | null;
+  /** How many orders have used it. */
+  usageCount: number;
+  oncePerCustomer: boolean;
+  buyQuantity: number | null;
+  getQuantity: number | null;
+  /** What the free items are discounted by, in basis points. 10000 is free. */
+  getDiscountBps: number | null;
+  /** Whether it may sit beside a discount on products. */
+  combinesWithProduct: boolean;
+  /** Whether it may sit beside a discount on the whole order. */
+  combinesWithOrder: boolean;
+  /** Whether it may sit beside a discount on delivery. */
+  combinesWithShipping: boolean;
+  /** Lowest first, when two could apply and will not combine. */
+  priority: number;
+  /** The budget it draws on, when it has one. */
+  campaignId: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** When it was ended. Null while it is live. */
+  archivedAt: string | null;
+}
+
+export interface DiscountRule {
+  id: string;
+  storeId: string;
+  discountId: string;
+  /**
+   * `cart`: whether the basket qualifies (every cart rule must pass). `target`:
+   * which items get the discount. `buy`: which items count towards a buy X get Y
+   * (any target or buy rule may match).
+   */
+  scope: 'cart' | 'target' | 'buy';
+  attribute:
+    | 'customer.group'
+    | 'customer.company'
+    | 'cart.subtotal'
+    | 'cart.currency'
+    | 'cart.item_count'
+    | 'item.product'
+    | 'item.collection'
+    | 'item.variant'
+    | 'item.sku'
+    | 'item.price_list';
+  operator: 'eq' | 'ne' | 'in' | 'not_in' | 'gt' | 'gte' | 'lt' | 'lte';
+  /** What the rule compares against. Always a list, even for `eq`. */
+  values: (string | number)[];
   createdAt: string;
 }
 
@@ -336,6 +1104,110 @@ export interface Fulfillment {
   }[];
 }
 
+export interface GiftCard {
+  id: string;
+  /** The last four characters of the code, to find a card by. */
+  lastFour: string;
+  /** What it was worth when issued, in minor units of `currency`. */
+  initialAmount: number;
+  /** What is left on it, in minor units. */
+  balanceAmount: number;
+  currency: string;
+  /**
+   * `active`: it can be spent. `redeemed`: its value has gone onto a customer’s
+   * account. `disabled`: switched off.
+   */
+  status: 'active' | 'redeemed' | 'disabled';
+  /** True once `expiresAt` has passed. */
+  expired: boolean;
+  /** Null when it never runs out. */
+  expiresAt: string | null;
+  /** Who redeemed it, once somebody has. */
+  customerId: string | null;
+  recipientEmail: string | null;
+  recipientName: string | null;
+  message: string | null;
+  /**
+   * `purchase`: bought in an order. `manual`: issued by the shop.
+   * `migration_replacement`: issued in place of a card from another platform.
+   */
+  issuedReason: 'purchase' | 'manual' | 'migration_replacement';
+  /** The shop’s own note, not shown to the holder. */
+  note: string | null;
+  /** The order that bought it, for a `purchase`. */
+  orderId: string | null;
+  createdAt: string;
+  redeemedAt: string | null;
+}
+
+export interface GiftCardDetail {
+  id: string;
+  /** The last four characters of the code, to find a card by. */
+  lastFour: string;
+  /** What it was worth when issued, in minor units of `currency`. */
+  initialAmount: number;
+  /** What is left on it, in minor units. */
+  balanceAmount: number;
+  currency: string;
+  /**
+   * `active`: it can be spent. `redeemed`: its value has gone onto a customer’s
+   * account. `disabled`: switched off.
+   */
+  status: 'active' | 'redeemed' | 'disabled';
+  /** True once `expiresAt` has passed. */
+  expired: boolean;
+  /** Null when it never runs out. */
+  expiresAt: string | null;
+  /** Who redeemed it, once somebody has. */
+  customerId: string | null;
+  recipientEmail: string | null;
+  recipientName: string | null;
+  message: string | null;
+  /**
+   * `purchase`: bought in an order. `manual`: issued by the shop.
+   * `migration_replacement`: issued in place of a card from another platform.
+   */
+  issuedReason: 'purchase' | 'manual' | 'migration_replacement';
+  /** The shop’s own note, not shown to the holder. */
+  note: string | null;
+  /** The order that bought it, for a `purchase`. */
+  orderId: string | null;
+  createdAt: string;
+  redeemedAt: string | null;
+  /**
+   * Where its value went on the customer’s account, newest first. Empty until it is
+   * redeemed.
+   */
+  entries: {
+    id: string;
+    storeId: string;
+    accountId: string;
+    /** In minor units. Positive puts credit on, negative spends it. */
+    delta: number;
+    currency: string;
+    /** The balance after this entry, in minor units. */
+    balanceAfter: number;
+    reason:
+      | 'return_refund'
+      | 'goodwill'
+      | 'order_payment'
+      | 'order_canceled'
+      | 'manual_adjustment'
+      | 'exchange_difference'
+      | 'gift_card';
+    note: string | null;
+    orderId: string | null;
+    returnId: string | null;
+    adjustmentId: string | null;
+    giftCardId: string | null;
+    sessionId: string | null;
+    idempotencyKey: string | null;
+    actorType: string | null;
+    actorId: string | null;
+    createdAt: string;
+  }[];
+}
+
 export interface InventoryLevel {
   variantId: string;
   locationId: string;
@@ -380,7 +1252,10 @@ export interface Location {
   name: string;
   /** Orders take their stock from the default location. A shop has one. */
   isDefault: boolean;
-  /** Where a carrier collects from. Null until somebody gives one. */
+  /**
+   * Where a carrier collects from, and where customers collect from when collection
+   * is on. Null until somebody gives one.
+   */
   address: {
     name: string;
     company?: string;
@@ -400,9 +1275,394 @@ export interface Location {
   kind: 'own' | 'supplier';
   /** The supplier that stocks it. Null for the shop’s own. */
   supplierConnectionId: string | null;
+  /**
+   * Whether customers can collect orders here. Checkout offers it, free, for a
+   * basket this location holds.
+   */
+  pickupEnabled: boolean;
+  /** What a customer collecting here is told: where to go, what to bring. */
+  pickupInstructions: string | null;
+  /**
+   * Weekly hours for collection in the shop’s timezone. Several entries for one day
+   * are a split shift. Null is not said.
+   */
+  pickupHours:
+    | {
+        day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+        /** 24-hour `HH:MM`. */
+        opens: string;
+        /** 24-hour `HH:MM`. Earlier than `opens` runs past midnight. */
+        closes: string;
+      }[]
+    | null;
+  /** How long an order usually takes to be ready here, in minutes. */
+  pickupReadyMinutes: number | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface Market {
+  id: string;
+  storeId: string;
+  name: string;
+  /** Three letters, such as `EUR`. */
+  currency: string;
+  /** The market for every country no other market names. A shop has at most one. */
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** The countries it covers, two letters each, A to Z. */
+  countries: string[];
+}
+
+export interface Media {
+  id: string;
+  storeId: string;
+  /**
+   * Where the file sits in storage. Null while an imported image is still served
+   * from where it came from.
+   */
+  storagePath: string | null;
+  /** Where an imported image came from, until its bytes are copied here. */
+  sourceUrl: string | null;
+  storageProvider: 'supabase' | 'r2';
+  mimeType: string;
+  sizeBytes: number | null;
+  width: number | null;
+  height: number | null;
+  /** What the image shows, for somebody who cannot see it. */
+  alt: string | null;
+  mirrorClaimedAt: string | null;
+  mirrorAttempts: number;
+  mirrorFailedAt: string | null;
+  createdAt: string;
+  /** Where the image is served. Null in the rare case it cannot be. */
+  url: string | null;
+}
+
+export interface Menu {
+  id: string;
+  storeId: string;
+  /** What the shop front asks for: `main-menu`, `footer`. */
+  handle: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MenuDraft {
+  /**
+   * `simple`: up to five header links, no dropdowns, policies and contact in the
+   * footer. `balanced`: up to seven header links with one level under each, a footer
+   * in three columns. `full`: a mega menu with a picture for each department, a
+   * footer in four columns.
+   */
+  preset: 'simple' | 'balanced' | 'full';
+  header: {
+    /** The words the shopper reads. */
+    label: string;
+    /** What the link points at: a row of this shop, or an address for the blog. */
+    target:
+      | {
+          kind: 'collection';
+          id: string;
+        }
+      | {
+          kind: 'product';
+          id: string;
+        }
+      | {
+          kind: 'page';
+          id: string;
+        }
+      | {
+          kind: 'external';
+          url: string;
+        };
+    /** Where it goes on the shop front. */
+    href: string;
+    /** A department’s picture, in the `full` mega menu only. */
+    imageUrl: string | null;
+    /** The links that open under it. */
+    children: {
+      label: string;
+      /** What the link points at: a row of this shop, or an address for the blog. */
+      target:
+        | {
+            kind: 'collection';
+            id: string;
+          }
+        | {
+            kind: 'product';
+            id: string;
+          }
+        | {
+            kind: 'page';
+            id: string;
+          }
+        | {
+            kind: 'external';
+            url: string;
+          };
+      /** Where it goes on the shop front. */
+      href: string;
+      imageUrl: string | null;
+      /** Always empty: menus go two levels deep. */
+      children: never[];
+    }[];
+  }[];
+  /** Each top level link is a column, its children under it. */
+  footer: {
+    /** The words the shopper reads. */
+    label: string;
+    /** What the link points at: a row of this shop, or an address for the blog. */
+    target:
+      | {
+          kind: 'collection';
+          id: string;
+        }
+      | {
+          kind: 'product';
+          id: string;
+        }
+      | {
+          kind: 'page';
+          id: string;
+        }
+      | {
+          kind: 'external';
+          url: string;
+        };
+    /** Where it goes on the shop front. */
+    href: string;
+    /** A department’s picture, in the `full` mega menu only. */
+    imageUrl: string | null;
+    /** The links that open under it. */
+    children: {
+      label: string;
+      /** What the link points at: a row of this shop, or an address for the blog. */
+      target:
+        | {
+            kind: 'collection';
+            id: string;
+          }
+        | {
+            kind: 'product';
+            id: string;
+          }
+        | {
+            kind: 'page';
+            id: string;
+          }
+        | {
+            kind: 'external';
+            url: string;
+          };
+      /** Where it goes on the shop front. */
+      href: string;
+      imageUrl: string | null;
+      /** Always empty: menus go two levels deep. */
+      children: never[];
+    }[];
+  }[];
+  /** How the header and footer are laid out with these menus. */
+  chrome: {
+    headerMenu: string;
+    footerMenu: string;
+    navMenu: 'dropdown' | 'mega' | 'mega-images';
+    footerColumns: 'one' | 'two' | 'three';
+    footerStyle: 'plain' | 'inverse' | 'accent' | 'wordmark';
+  };
+}
+
+export interface MenuItem {
+  id: string;
+  storeId: string;
+  menuId: string;
+  /** The link it sits under. Null at the top level. */
+  parentId: string | null;
+  /** The words the shopper reads. */
+  label: string;
+  /** Its place among the links beside it, from 0. */
+  position: number;
+  /** Set when it points at a collection. Exactly one of the four is set. */
+  collectionId: string | null;
+  /** Set when it points at a product. */
+  productId: string | null;
+  /** Set when it points at a page. */
+  pageId: string | null;
+  /** Set when it points at a web address. */
+  externalUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MenuTree {
+  id: string;
+  handle: string;
+  title: string;
+  items: {
+    id: string;
+    /** The words the shopper reads. */
+    label: string;
+    position: number;
+    parentId: string | null;
+    /** What the link points at, with its handle and title as they are now. */
+    target:
+      | {
+          kind: 'collection';
+          id: string;
+          handle: string;
+          title: string;
+        }
+      | {
+          kind: 'product';
+          id: string;
+          handle: string;
+          title: string;
+        }
+      | {
+          kind: 'page';
+          id: string;
+          handle: string;
+          title: string;
+          policyType:
+            | ('refund' | 'privacy' | 'terms' | 'shipping' | 'contact' | 'subscription' | 'legal')
+            | null;
+        }
+      | {
+          kind: 'external';
+          url: string;
+        };
+    /** Where it goes on the shop front, from the target’s handle now. */
+    href: string;
+    /**
+     * False when what it points at is a draft, not live yet or archived. The shop
+     * front leaves such a link out.
+     */
+    available: boolean;
+    /** Why it is not shown, for the merchant. Null when it is. */
+    warning: string | null;
+    /** The links under it. */
+    children: {
+      id: string;
+      /** The words the shopper reads. */
+      label: string;
+      position: number;
+      parentId: string | null;
+      /** What the link points at, with its handle and title as they are now. */
+      target:
+        | {
+            kind: 'collection';
+            id: string;
+            handle: string;
+            title: string;
+          }
+        | {
+            kind: 'product';
+            id: string;
+            handle: string;
+            title: string;
+          }
+        | {
+            kind: 'page';
+            id: string;
+            handle: string;
+            title: string;
+            policyType:
+              | ('refund' | 'privacy' | 'terms' | 'shipping' | 'contact' | 'subscription' | 'legal')
+              | null;
+          }
+        | {
+            kind: 'external';
+            url: string;
+          };
+      /** Where it goes on the shop front, from the target’s handle now. */
+      href: string;
+      /**
+       * False when what it points at is a draft, not live yet or archived. The shop
+       * front leaves such a link out.
+       */
+      available: boolean;
+      /** Why it is not shown, for the merchant. Null when it is. */
+      warning: string | null;
+      /** Always empty: menus go two levels deep. */
+      children: never[];
+    }[];
+  }[];
+}
+
+export interface Merchandising {
+  /** Whether the shop suggests anything at all. Always false below the Growth plan. */
+  enabled: boolean;
+  /** Every kind of suggestion, each switched on or off with its own limit. */
+  placements: Record<
+    string,
+    {
+      enabled: boolean;
+      /**
+       * How many it may show. At most 4 for `goes_with`, `complete_the_look` and
+       * `consider_instead`, 3 for `pinned` and 2 for the rest.
+       */
+      limit: number;
+    }
+  >;
+  /**
+   * How far above a shopper’s budget a `step_up` may go, in hundredths of a percent:
+   * 2500 is 25%. At most 20000.
+   */
+  stepUpCeilingBps: number;
+  /**
+   * The most suggestions beside one answer, whatever the limits add up to. At most
+   * 4.
+   */
+  maxPerAnswer: number;
+  /** The name of the test the shop is running on its suggestions, or null. */
+  experiment: string | null;
+}
+
+/** Null when no test is running. It never names a winner. */
+export type MerchandisingExperiment = {
+  name: string;
+  startedAt: string | null;
+  /** Answers served without suggestions. */
+  control: {
+    /** Answers this side served. */
+    answers: number;
+    /** Orders that came from them. */
+    orders: number;
+    /** Orders per answer, from 0 to 1. */
+    rate: number;
+    /** Where the true rate most likely sits, 95 times in 100. */
+    interval: {
+      low: number;
+      high: number;
+    };
+  };
+  /** Answers served with them. */
+  treatment: {
+    /** Answers this side served. */
+    answers: number;
+    /** Orders that came from them. */
+    orders: number;
+    /** Orders per answer, from 0 to 1. */
+    rate: number;
+    /** Where the true rate most likely sits, 95 times in 100. */
+    interval: {
+      low: number;
+      high: number;
+    };
+  };
+  /** Whether both sides have enough answers for a comparison to mean anything. */
+  comparable: boolean;
+  /**
+   * How many more answers each side needs before this difference means anything.
+   * Null when the two are the same.
+   */
+  answersStillNeeded: number | null;
+  /** The fewest answers per side before a comparison is shown. */
+  minPerArm: number;
+} | null;
 
 export interface MetafieldDefinition {
   id: string;
@@ -493,6 +1753,24 @@ export interface Order {
     latest_delivery_time?: string;
     /** Minor units. */
     amount: number;
+    /**
+     * On a `pickup` option the shop offered from one of its own locations: where the
+     * order is collected.
+     */
+    location?: {
+      id: string;
+      name: string;
+      address: {
+        line_one: string;
+        line_two?: string;
+        city: string;
+        state?: string;
+        country: string;
+        postal_code: string;
+      };
+      instructions?: string;
+      readyMinutes?: number;
+    };
   } | null;
   /**
    * The goods, before discounts, in minor units of `currency` (1999 is 19.99). Every
@@ -544,6 +1822,7 @@ export interface Order {
   heldBy: string | null;
   /** Why it was kept back. Staff only, never shown to a shopper. */
   holdReason: string | null;
+  archivedAt: string | null;
   /** Which door placed it. */
   origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported' | 'subscription';
   /** The AI agent that placed it, when one did. */
@@ -557,6 +1836,15 @@ export interface Order {
   subscriptionId: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * The AI assistant that placed it, when the shop can name one: an AI agent order
+   * whose referral names the assistant, or a shop order a verified AI browser such
+   * as ChatGPT placed at the checkout. Null when none can be named. On the order
+   * list and a single order read.
+   */
+  assistant?:
+    | ('chatgpt' | 'claude' | 'perplexity' | 'gemini' | 'copilot' | 'meta_ai' | 'grok' | 'other')
+    | null;
 }
 
 export interface OrderAdjustment {
@@ -597,6 +1885,18 @@ export interface OrderAdjustment {
   occurredAt: string;
   createdAt: string;
   updatedAt: string;
+  /** On a dispute: each fee it carries and what became of it. */
+  disputeFees: {
+    kind: 'received' | 'countered';
+    /** In minor units of `currency`. Null where no price could be read. */
+    amount: number | null;
+    currency: string;
+    /**
+     * What became of the fee. `collected` was taken from the shop’s balance, `pooled`
+     * is covered by its card fees.
+     */
+    status: 'recorded' | 'waiting' | 'collected' | 'returning' | 'returned' | 'waived' | 'pooled';
+  }[];
 }
 
 export interface OrderChange {
@@ -697,6 +1997,60 @@ export interface OrderNote {
   createdAt: string;
 }
 
+export interface Page {
+  id: string;
+  storeId: string;
+  /**
+   * `policy` when made with `policyType`, `landing` when made with `landing: true`,
+   * else `page`.
+   */
+  kind: 'page' | 'policy' | 'landing';
+  policyType:
+    ('refund' | 'privacy' | 'terms' | 'shipping' | 'contact' | 'subscription' | 'legal') | null;
+  handle: string;
+  title: string;
+  bodyHtml: string;
+  /** The page’s own bands. Empty to use the theme’s layout for its kind. */
+  layout: unknown;
+  /** What surrounds the bands. Empty for the shop’s own header and footer. */
+  chrome: unknown;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
+  campaignId: string | null;
+  /** Null while it is a draft. A time to come means it goes live then. */
+  publishedAt: string | null;
+  /** When it stops being shown. Null for never. */
+  unpublishedAt: string | null;
+  starterAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /**
+   * Where it is on the shop front: `/pages/{handle}`, `/lp/{handle}` for a landing
+   * page, or the policy’s fixed address.
+   */
+  path: string;
+}
+
+export interface PageVariant {
+  id: string;
+  storeId: string;
+  pageId: string;
+  /** What `?v=` carries in an advert’s link. It never changes. */
+  key: string;
+  /** The merchant’s name for it. Shoppers never see it. */
+  label: string;
+  /** The bands this version shows in place of the page’s own. */
+  layout: unknown;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Where it is on the shop front: `/lp/{handle}?v={key}`. */
+  path: string;
+}
+
 export interface PayoutSummary {
   /** False for a shop with no payment account yet. */
   connected: boolean;
@@ -763,6 +2117,79 @@ export interface PriceChange {
   createdAt: string;
 }
 
+export interface PriceList {
+  id: string;
+  storeId: string;
+  name: string;
+  /**
+   * A short name for the list: small letters, numbers and hyphens. Unique in the
+   * shop.
+   */
+  slug: string;
+  description: string | null;
+  /**
+   * Taken off the shop’s own prices for anything the list has no price for, in basis
+   * points (1000 is 10%).
+   */
+  adjustmentBps: number;
+  /** Lowest first. */
+  priority: number;
+  /** When it was retired. Null while it is in use. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PriceListPrice {
+  priceListId: string;
+  variantId: string;
+  storeId: string;
+  currency: string;
+  /** The price applies from this many items. 1 for the plain price. */
+  minQuantity: number;
+  /** In minor units of `currency` (1999 is 19.99). */
+  amount: number;
+  /** A higher price to show it against, in minor units. */
+  compareAtAmount: number | null;
+  createdAt: string;
+  updatedAt: string;
+  productTitle: string;
+  variantTitle: string | null;
+  sku: string | null;
+  /**
+   * The shop’s own price for the variant in the same currency. Null when it has
+   * none.
+   */
+  listAmount: number | null;
+}
+
+export interface PriceListSummary {
+  id: string;
+  storeId: string;
+  name: string;
+  /**
+   * A short name for the list: small letters, numbers and hyphens. Unique in the
+   * shop.
+   */
+  slug: string;
+  description: string | null;
+  /**
+   * Taken off the shop’s own prices for anything the list has no price for, in basis
+   * points (1000 is 10%).
+   */
+  adjustmentBps: number;
+  /** Lowest first. */
+  priority: number;
+  /** When it was retired. Null while it is in use. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** How many variants it sets a price for. */
+  pricedVariants: number;
+  /** Trade accounts and customer groups that pay from it. */
+  usedBy: number;
+}
+
 export interface Product {
   id: string;
   storeId: string;
@@ -777,6 +2204,8 @@ export interface Product {
   tags: string[];
   seoTitle: string | null;
   seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
   /** Buying it buys a gift card worth the variant’s price. */
   isGiftCard: boolean;
   /** Fields whose wording is the merchant’s own, which automatic copy leaves alone. */
@@ -807,6 +2236,8 @@ export interface ProductDetail {
   tags: string[];
   seoTitle: string | null;
   seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
   /** Buying it buys a gift card worth the variant’s price. */
   isGiftCard: boolean;
   /** Fields whose wording is the merchant’s own, which automatic copy leaves alone. */
@@ -913,6 +2344,38 @@ export interface ProductMedia {
   position: number;
 }
 
+export interface ProductRelationship {
+  id: string;
+  fromProductId: string;
+  /** The product’s title, or its id if it could not be found. */
+  fromTitle: string;
+  toProductId: string;
+  toTitle: string;
+  /** How the second product relates to the first, such as `frequently_bought_with`. */
+  relation:
+    | 'compatible_with'
+    | 'alternative_to'
+    | 'frequently_bought_with'
+    | 'upgraded_by'
+    | 'replaces'
+    | 'similar_style'
+    | 'budget_alternative'
+    | 'premium_option';
+  /** From 0 to 1. The shop’s own are 1. */
+  confidence: number;
+  /**
+   * `merchant`: the shop said so. `behavioural`: counted from its orders. `plugin`:
+   * from an app. `ai`: guessed from the listings.
+   */
+  source: 'ai' | 'plugin' | 'behavioural' | 'merchant';
+  /** Why, in the words of whatever wrote it. Null for the shop’s own. */
+  reason: string | null;
+  /** Set when somebody said these two do not go together. Shoppers never see it then. */
+  dismissedAt: string | null;
+  dismissedBy: string | null;
+  updatedAt: string;
+}
+
 export interface ProductRow {
   id: string;
   storeId: string;
@@ -927,6 +2390,8 @@ export interface ProductRow {
   tags: string[];
   seoTitle: string | null;
   seoDescription: string | null;
+  indexable: boolean | null;
+  canonicalPath: string | null;
   /** Buying it buys a gift card worth the variant’s price. */
   isGiftCard: boolean;
   /** Fields whose wording is the merchant’s own, which automatic copy leaves alone. */
@@ -1021,6 +2486,191 @@ export interface PublicAppRating {
   } | null;
 }
 
+export interface PublicPartnerCard {
+  slug: string;
+  displayName: string;
+  websiteUrl: string | null;
+  /** Where the agency is, as a two letter country code. */
+  country: string | null;
+  /** The first lines of what the agency says about itself. */
+  summary: string | null;
+  services: (
+    | 'shop_setup'
+    | 'design'
+    | 'moving_from_another_platform'
+    | 'apps_and_integrations'
+    | 'marketing'
+    | 'search'
+    | 'photography'
+    | 'ongoing_care'
+  )[];
+  languages: string[];
+  countriesServed: string[];
+  priceBand: ('small' | 'medium' | 'large') | null;
+  /** Organisations the agency looks after or is credited with now. */
+  clients: number;
+  rating: {
+    /** Average stars to one decimal, or null with none. */
+    average: number | null;
+    count: number;
+  };
+  listedAt: string | null;
+}
+
+export interface PublicPartnerRating {
+  id: string;
+  stars: number;
+  body: string | null;
+  /** The business that gave the rating. */
+  clientName: string;
+  createdAt: string;
+  /** The agency’s one public reply, or null. */
+  reply: {
+    body: string;
+    createdAt: string;
+  } | null;
+}
+
+export interface PublicThemeCard {
+  slug: string;
+  name: string;
+  tagline: string | null;
+  authorName: string;
+  /** The Storeware design the theme is written over, `base` for the plain one. */
+  design: string;
+  /** The newest version, which an install takes. */
+  version: number;
+  listedAt: string | null;
+  updatedAt: string | null;
+  /** Merchant shops wearing it live now. */
+  shopsUsing: number;
+  rating: {
+    /** Average stars to one decimal, or null with none. */
+    average: number | null;
+    /** Published ratings from shops still open. */
+    count: number;
+  };
+  /**
+   * What one shop pays, once, in minor units of each currency, every later version
+   * included. Null is free.
+   */
+  prices: {
+    usd: number;
+    gbp: number;
+    eur: number;
+    inr: number;
+  } | null;
+  /** The first three previews of the newest version. */
+  previews: {
+    url: string;
+    width: number;
+    height: number;
+    alt: string | null;
+  }[];
+}
+
+export interface PurchaseOrder {
+  order: {
+    id: string;
+    storeId: string;
+    /** The shop’s number for it, such as `PO0001`. A vendor quotes it back. */
+    number: string;
+    vendorId: string;
+    /** Where the goods are going. Every delivery lands here. */
+    destinationLocationId: string;
+    /**
+     * `draft`: still being written. `ordered`: sent to the vendor. `partly_received`:
+     * some has arrived. `received`: all of it has arrived. `cancelled`: called off.
+     */
+    status: 'draft' | 'ordered' | 'partly_received' | 'received' | 'cancelled';
+    /** The vendor’s currency when the order was drafted. Line costs are in it. */
+    currency: string;
+    /** The day it is expected, as `YYYY-MM-DD`. Null when nobody has said. */
+    expectedAt: string | null;
+    orderedAt: string | null;
+    receivedAt: string | null;
+    cancelledAt: string | null;
+    note: string | null;
+    /** Who drafted it: `staff`, `plugin` (an app), `agent` or `system`. */
+    createdByType: 'staff' | 'customer' | 'plugin' | 'agent' | 'system';
+    createdById: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  /** In the order they sit on the order. */
+  lines: {
+    id: string;
+    storeId: string;
+    purchaseOrderId: string;
+    /** Null once the variant has been deleted. The names below still say what it was. */
+    variantId: string | null;
+    /** The product’s name when the line was added. A later rename does not change it. */
+    productTitle: string;
+    /** The variant’s name when the line was added. */
+    variantTitle: string;
+    /** The SKU when the line was added. */
+    sku: string | null;
+    /** How many were asked for. */
+    quantityOrdered: number;
+    /** How many have arrived so far. */
+    quantityReceived: number;
+    /**
+     * The price of one, in minor units of the order’s `currency`. 0 when not yet
+     * agreed.
+     */
+    unitCost: number;
+    /** Where the line sits on the order, from 0. */
+    position: number;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+  vendor: Vendor;
+  /** The location the goods are going to. */
+  destination: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface PurchaseOrderSummary {
+  id: string;
+  number: string;
+  status: 'draft' | 'ordered' | 'partly_received' | 'received' | 'cancelled';
+  currency: string;
+  vendorId: string;
+  vendorName: string;
+  destinationLocationId: string;
+  destinationName: string;
+  /** A day, as `YYYY-MM-DD`. */
+  expectedAt: string | null;
+  orderedAt: string | null;
+  createdAt: string;
+  lineCount: number;
+  /** Every line’s quantity added up. */
+  unitsOrdered: number;
+  /** How many of those have arrived. */
+  unitsReceived: number;
+  /** Every line’s quantity times its cost, in minor units of `currency`. */
+  totalCost: number;
+}
+
+export interface Redirect {
+  id: string;
+  storeId: string;
+  /** The old address, lower case, with no query and no slash at the end. */
+  fromPath: string;
+  /** Where it goes now: a path on the shop or a full web address. */
+  toPath: string;
+  /** 301 or 308 for a move that lasts, 302 or 307 for one that does not. */
+  statusCode: number;
+  /**
+   * `manual`: written here. `derived`: written when something was renamed. `shopify`
+   * or `woocommerce`: brought in by an import.
+   */
+  source: 'shopify' | 'woocommerce' | 'derived' | 'manual';
+  createdAt: string;
+}
+
 export interface Return {
   request: {
     id: string;
@@ -1050,6 +2700,8 @@ export interface Return {
     creditEntryId: string | null;
     exchangeSessionId: string | null;
     exchangeOrderId: string | null;
+    wantedVariantId: string | null;
+    wantedQuantity: number | null;
     /** Minor units, as every amount on a return is. */
     estimatedRefundAmount: number;
     restockingFeeAmount: number;
@@ -1120,6 +2772,382 @@ export interface Return {
     createdAt: string;
     updatedAt: string;
   } | null;
+}
+
+export interface ReturnReason {
+  id: string;
+  storeId: string;
+  /**
+   * Which of the platform’s fixed reasons this is. Rules and reports read this, not
+   * the words.
+   */
+  code:
+    | 'wrong_size'
+    | 'wrong_item_sent'
+    | 'damaged_in_transit'
+    | 'defective'
+    | 'not_as_described'
+    | 'looks_different_to_photo'
+    | 'quality_below_expectation'
+    | 'arrived_late'
+    | 'changed_mind'
+    | 'other';
+  /** The shop’s own words for it, as a shopper sees them. */
+  label: string;
+  refundsShipping: boolean;
+  waivesRestockingFee: boolean;
+  requiresReturn: boolean;
+  defaultDisposition: 'restock' | 'damaged' | 'discard' | 'quarantine' | 'return_to_vendor';
+  /** Where it is listed, from 0. */
+  position: number;
+  shopAdded: boolean;
+  /** When the shop stopped offering it. Null while it is offered. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReturnReplacement {
+  returnId: string;
+  /**
+   * `choosing`: nothing chosen yet. `open`: a basket holds the choice. `placed`: the
+   * replacement is an order.
+   */
+  stage: 'choosing' | 'open' | 'placed';
+  currency: string;
+  /**
+   * What settling the return put on the shopper’s store credit, in minor units. The
+   * most a replacement chosen here takes from it.
+   */
+  creditFromReturnAmount: number | null;
+  /**
+   * Every version of each product that came back, up to 50. Empty without
+   * `orders:write`, and once placed.
+   */
+  choices: {
+    variantId: string;
+    productId: string;
+    title: string;
+    variantTitle: string | null;
+    sku: string | null;
+    /** What one costs this buyer, in minor units. Null when it cannot be bought. */
+    unitAmount: number | null;
+    /**
+     * How many are left to sell. Null where stock is not counted, such as a download
+     * or a version that sells on when it runs out.
+     */
+    available: number | null;
+    /** Whether this is what came back. */
+    returned: boolean;
+    /** Why it cannot be chosen. Null when it can. */
+    refusal:
+      | ('unavailable' | 'not_for_sale' | 'not_priced' | 'out_of_stock' | 'insufficient_stock')
+      | null;
+  }[];
+  /** Whether there were more than the 50 listed. */
+  choicesCutShort: boolean;
+  /**
+   * Whether an earlier replacement came to nothing: its basket ran out or its order
+   * was cancelled. Any address sent for it no longer works.
+   */
+  earlierLapsed: boolean;
+  /** The open basket. Null unless `stage` is `open` and you hold `orders:write`. */
+  basket: {
+    /** The basket that holds the replacement. */
+    sessionId: string;
+    currency: string;
+    lines: {
+      variantId: string;
+      title: string;
+      variantTitle: string | null;
+      sku: string | null;
+      quantity: number;
+      unitAmount: number;
+      subtotalAmount: number;
+    }[];
+    delivery: {
+      id: string;
+      title: string;
+      /**
+       * `as_before`: the way the first order was sent. `cheapest`: the cheapest on
+       * offer. Null when someone chose another since.
+       */
+      basis: ('as_before' | 'cheapest') | null;
+    } | null;
+    subtotalAmount: number;
+    discountAmount: number;
+    /** Delivery as listed, before any discount on it. */
+    deliveryAmount: number;
+    taxAmount: number;
+    totalAmount: number;
+    /** Store credit put towards it. The total does not change for it. */
+    creditAppliedAmount: number;
+    /** What is still to pay after the credit. */
+    leftToPayAmount: number;
+    /**
+     * Days the shopper’s account has to pay, when what is left would go on their
+     * account. Null when it would not.
+     */
+    onAccountNetDays: number | null;
+    /**
+     * `place`: nothing to pay, you can place it. `place_on_account`: you can place it
+     * and the rest goes on the shopper’s account. `shopper_pays`: a card is needed, so
+     * send the shopper `shopperUrl`. `shopper_finishes`: it needs delivery details
+     * that only the shopper can give at the shop.
+     */
+    nextStep: 'place' | 'place_on_account' | 'shopper_pays' | 'shopper_finishes';
+    /** Where the shopper finishes it at the shop. */
+    shopperUrl: string;
+    /** Whether that address asks the shopper to sign in first. */
+    shopperSignsIn: boolean;
+  } | null;
+  /** The replacement order, once `stage` is `placed`. */
+  order: {
+    id: string;
+    orderNumber: string;
+    status:
+      | 'created'
+      | 'confirmed'
+      | 'manual_review'
+      | 'processing'
+      | 'shipped'
+      | 'delivered'
+      | 'canceled';
+    currency: string;
+    totalAmount: number;
+    creditAppliedAmount: number;
+    /**
+     * Placed and not paid for yet, with no account to charge. Cancelled within hours
+     * if nobody pays.
+     */
+    awaitingPayment: boolean;
+    /** Placed on the shopper’s account, with something to bill. */
+    onAccount: boolean;
+    placedAt: string;
+  } | null;
+}
+
+export interface ReturnSummary {
+  request: {
+    id: string;
+    storeId: string;
+    orderId: string;
+    customerId: string | null;
+    returnNumber: string;
+    status:
+      | 'requested'
+      | 'approved'
+      | 'declined'
+      | 'in_transit'
+      | 'partially_received'
+      | 'received'
+      | 'resolved'
+      | 'canceled';
+    reasonId: string | null;
+    reasonNote: string | null;
+    resolution: ('refund' | 'store_credit' | 'exchange') | null;
+    locationId: string | null;
+    carrier: string | null;
+    trackingNumber: string | null;
+    trackingUrl: string | null;
+    labelUrl: string | null;
+    adjustmentId: string | null;
+    orderChangeId: string | null;
+    creditEntryId: string | null;
+    exchangeSessionId: string | null;
+    exchangeOrderId: string | null;
+    wantedVariantId: string | null;
+    wantedQuantity: number | null;
+    /** Minor units, as every amount on a return is. */
+    estimatedRefundAmount: number;
+    restockingFeeAmount: number;
+    shippingRefundAmount: number;
+    currency: string;
+    origin: 'storefront' | 'agent' | 'admin' | 'plugin' | 'imported';
+    agentId: string | null;
+    requestedAt: string;
+    approvedAt: string | null;
+    declinedAt: string | null;
+    inTransitAt: string | null;
+    receivedAt: string | null;
+    resolvedAt: string | null;
+    canceledAt: string | null;
+    windowOverriddenAt: string | null;
+    merchantNote: string | null;
+    declineReason: string | null;
+    decidedVia: ('policy' | 'mandate') | null;
+    mandateHeldBecause: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  /** How many lines of the order are coming back. */
+  lineCount: number;
+  /** How many units were asked to come back, across those lines. */
+  unitCount: number;
+  /** The order’s number, without the `#`. */
+  orderNumber: string;
+  buyerEmail: string | null;
+  /**
+   * Settled as an exchange, with nothing sent in its place yet. Such a return reads
+   * `resolved` and is still owed a parcel.
+   */
+  replacementOwed: boolean;
+}
+
+export interface SearchEngineSettings {
+  indexable: boolean;
+  indexSearch: boolean;
+  indexTagArchives: boolean;
+  indexPaginated: boolean;
+  /** A title pattern for each kind of page. A page with none makes its own. */
+  titleTemplates: {
+    templates: Record<string, string>;
+  };
+  homeTitle: string | null;
+  homeDescription: string | null;
+  legalName: string | null;
+  organizationType: 'OnlineStore' | 'Store' | 'LocalBusiness' | 'Organization' | 'Corporation';
+  /** The shop’s profiles elsewhere on the web. */
+  sameAs: {
+    urls: string[];
+  };
+  contactEmail: string | null;
+  contactPhone: string | null;
+  socialImageMediaId: string | null;
+  twitterCard: 'summary' | 'summary_large_image';
+  twitterSite: string | null;
+  /** Tokens that prove to a search console the shop is yours. */
+  verification: {
+    tokens: Record<string, string>;
+  };
+  /** Which kinds of structured data the shop publishes. A kind not listed is on. */
+  structuredData: {
+    types: Record<string, boolean>;
+  };
+  /** Rules for crawlers, written into robots.txt. */
+  crawlerRules: {
+    rules: {
+      userAgent: string;
+      allow: string[];
+      disallow: string[];
+      /** Seconds between visits. */
+      crawlDelay?: number;
+    }[];
+  };
+  robotsExtra: string | null;
+  /**
+   * What the shop chose a crawler may do with what it reads. A signal not listed
+   * takes the platform’s answer.
+   */
+  contentSignals: {
+    signals: Record<string, 'yes' | 'no' | 'unstated'>;
+  };
+  /** Which lists go in the sitemap. A list not named is in. */
+  sitemapInclude: {
+    types: Record<string, boolean>;
+  };
+  sitemapLastmod: boolean;
+  indexnowKey: string | null;
+  indexnowEnabled: boolean;
+  /** The address every canonical link and sitemap entry is built on. */
+  canonicalOrigin: string;
+  /** The picture a link preview shows, or null. */
+  socialImage: {
+    url: string;
+    width: number | null;
+    height: number | null;
+    mimeType: string;
+    alt: string | null;
+    /** The same picture at several widths, or empty. */
+    srcSet: string;
+  } | null;
+  /**
+   * Every signal as the shop’s robots.txt states it, the platform’s answer filled
+   * in.
+   */
+  contentSignalsInEffect: Record<string, 'yes' | 'no' | 'unstated'>;
+}
+
+export interface SearchSynonym {
+  id: string;
+  /** What shoppers type, in lower case. */
+  phrase: string;
+  /** The shop’s own word, added to their search. */
+  substitute: string;
+  /** The suggestion that wrote it. Null when a person did. */
+  proposalId: string | null;
+  createdAt: string;
+}
+
+export interface SellingPlan {
+  id: string;
+  storeId: string;
+  /** The offer it belongs to. */
+  groupId: string;
+  /** What a shopper sees for it. */
+  name: string;
+  /** How often it comes, with `intervalCount`. */
+  interval: 'day' | 'week' | 'month';
+  /** How many `interval`s between deliveries. */
+  intervalCount: number;
+  /** `percentage` when it saves money, `none` when not. */
+  discountKind: 'none' | 'percentage';
+  /**
+   * The saving in basis points: 1000 is 10% off. Sent as `discountBps` when making
+   * or changing one.
+   */
+  discountValue: number;
+  /**
+   * Deliveries a shopper agrees to before they may cancel, counting the first order.
+   * Null for none.
+   */
+  minCycles: number | null;
+  /** Deliveries after which a contract ends by itself. Null when it goes on. */
+  maxCycles: number | null;
+  /** Where it is listed within its offer, from 0. */
+  position: number;
+  /** When it was retired. Null while it is offered. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** How often it comes, in words: "Every 30 days". */
+  label: string;
+}
+
+export interface SellingPlanGroup {
+  id: string;
+  storeId: string;
+  /** The heading a shopper sees above its choices, such as "Subscribe and save". */
+  name: string;
+  /** A short name for it, unique in the shop. */
+  slug: string;
+  /** When it was retired. Null while it is offered. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Its plans still offered, in `position` order. */
+  plans: SellingPlan[];
+  /** How many products carry it. */
+  productCount: number;
+}
+
+export interface SellingPlanGroupDetail {
+  id: string;
+  storeId: string;
+  /** The heading a shopper sees above its choices, such as "Subscribe and save". */
+  name: string;
+  /** A short name for it, unique in the shop. */
+  slug: string;
+  /** When it was retired. Null while it is offered. */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Its plans still offered, in `position` order. */
+  plans: SellingPlan[];
+  /** How many products carry it. */
+  productCount: number;
+  /** Every product that carries it, in no set order. */
+  productIds: string[];
 }
 
 export interface ShippingClass {
@@ -1214,6 +3242,512 @@ export interface ShippingLabel {
   clientSecret?: string;
 }
 
+export interface ShippingPackage {
+  id: string;
+  storeId: string;
+  name: string;
+  /** In millimetres. */
+  lengthMm: number;
+  /** In millimetres. */
+  widthMm: number;
+  /** In millimetres. */
+  heightMm: number;
+  /** What the empty box weighs, added to what goes in it. */
+  emptyWeightGrams: number;
+  /** The box a label starts from. A shop has one. */
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShippingRate {
+  id: string;
+  storeId: string;
+  zoneId: string;
+  name: string;
+  description: string | null;
+  /** What the shopper pays for delivery, in minor units of the shop’s currency. */
+  amount: number;
+  /** Offered from this basket weight, in grams. Null for no lower limit. */
+  minWeightGrams: number | null;
+  /** Offered below this basket weight, in grams. Null for no upper limit. */
+  maxWeightGrams: number | null;
+  /**
+   * Offered from this basket total, in minor units. A rate of 0 with this set is
+   * free delivery over a total.
+   */
+  minSubtotal: number | null;
+  /** Offered below this basket total, in minor units. */
+  maxSubtotal: number | null;
+  /** The quickest it arrives, in days after sending. Shown to the shopper. */
+  minDays: number | null;
+  /** The slowest it arrives, in days after sending. */
+  maxDays: number | null;
+  /** Who carries it, as the merchant names them. */
+  carrier: string | null;
+  /** Kept for later. This API does not set it. */
+  classAmounts: unknown;
+  /** The shipping classes the rate depends on. Empty means no condition. */
+  shippingClassIds: string[];
+  /**
+   * `any`: offered only when the basket holds something in one of the classes.
+   * `none`: offered only when it holds nothing in any of them.
+   */
+  shippingClassMatch: 'any' | 'none';
+  /** Where it sits in the zone’s list, lowest first. */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShippingZone {
+  id: string;
+  storeId: string;
+  name: string;
+  /** The countries the zone delivers to. */
+  areas: {
+    /** Two letters, such as `GB`. */
+    country: string;
+    /** Parts of the country, such as `CA`. Left out means the whole country. */
+    states?: string[];
+  }[];
+  /**
+   * The zone for every place no other zone names. A shop has at most one, and it has
+   * no countries.
+   */
+  isRestOfWorld: boolean;
+  /** Where it sits in the list, lowest first. */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShippingZoneWithRates {
+  id: string;
+  storeId: string;
+  name: string;
+  /** The countries the zone delivers to. */
+  areas: {
+    /** Two letters, such as `GB`. */
+    country: string;
+    /** Parts of the country, such as `CA`. Left out means the whole country. */
+    states?: string[];
+  }[];
+  /**
+   * The zone for every place no other zone names. A shop has at most one, and it has
+   * no countries.
+   */
+  isRestOfWorld: boolean;
+  /** Where it sits in the list, lowest first. */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+  /** Lowest position first. */
+  rates: ShippingRate[];
+}
+
+export interface StockTransfer {
+  transfer: {
+    id: string;
+    storeId: string;
+    /** The shop’s number for it, such as `T0001`. */
+    number: string;
+    /** Where the stock leaves from. */
+    fromLocationId: string;
+    /** Where the stock is going. */
+    toLocationId: string;
+    /**
+     * `draft`: still being written. `in_transit`: sent, nothing arrived yet.
+     * `partly_received`: some has arrived. `received`: all of it has arrived.
+     * `cancelled`: called off before it was sent.
+     */
+    status: 'draft' | 'in_transit' | 'partly_received' | 'received' | 'cancelled';
+    note: string | null;
+    sentAt: string | null;
+    receivedAt: string | null;
+    cancelledAt: string | null;
+    /** Who drafted it: `staff`, `plugin` (an app), `agent` or `system`. */
+    createdByType: 'staff' | 'customer' | 'plugin' | 'agent' | 'system';
+    createdById: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  /** In the order they sit on the transfer. */
+  lines: {
+    id: string;
+    storeId: string;
+    stockTransferId: string;
+    /** Null once the variant has been deleted. The names below still say what it was. */
+    variantId: string | null;
+    /** The product’s name when the line was added. A later rename does not change it. */
+    productTitle: string;
+    /** The variant’s name when the line was added. */
+    variantTitle: string;
+    /** The SKU when the line was added. */
+    sku: string | null;
+    /**
+     * How many to send on a draft, and how many were sent after that. It does not
+     * change once sent.
+     */
+    quantity: number;
+    /** How many have arrived. `quantity` less this is how many are still on the way. */
+    quantityReceived: number;
+    /** Where the line sits on the transfer, from 0. */
+    position: number;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+  /** The location the stock leaves from. */
+  from: {
+    id: string;
+    name: string;
+  };
+  /** The location the stock is going to. */
+  to: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface StockTransferSummary {
+  id: string;
+  number: string;
+  status: 'draft' | 'in_transit' | 'partly_received' | 'received' | 'cancelled';
+  fromLocationId: string;
+  fromName: string;
+  toLocationId: string;
+  toName: string;
+  sentAt: string | null;
+  createdAt: string;
+  lineCount: number;
+  /** Units on it: to be sent on a draft, sent on anything later. */
+  units: number;
+  /** How many of those have arrived. */
+  unitsReceived: number;
+}
+
+export interface Subscription {
+  id: string;
+  storeId: string;
+  /** The shopper who signed up. */
+  customerId: string;
+  /**
+   * The plan it was signed under, kept for reports. Null once that plan is deleted.
+   * The terms on this contract are what count.
+   */
+  sellingPlanId: string | null;
+  /** The saved card each renewal is charged to. Null when it has none. */
+  paymentMethodId: string | null;
+  currency: string;
+  /**
+   * `active`: it renews on `nextBillingAt`. `paused`: on hold. `payment_failed`: the
+   * last charge was refused, so it has stopped until the card is put right.
+   * `canceled`: ended by someone. `expired`: it ran its course.
+   */
+  status: 'active' | 'paused' | 'payment_failed' | 'canceled' | 'expired';
+  /** How often it comes, with `intervalCount`. */
+  interval: 'day' | 'week' | 'month';
+  /** How many `interval`s between deliveries. */
+  intervalCount: number;
+  /** `percentage` when each renewal is cheaper, `none` when not. */
+  discountKind: 'none' | 'percentage';
+  /** The saving in basis points: 1000 is 10% off. */
+  discountValue: number;
+  /**
+   * Deliveries the shopper agreed to before they may cancel, counting the first
+   * order. Null for none.
+   */
+  minCycles: number | null;
+  /** Deliveries after which it ends by itself. Null when it goes on. */
+  maxCycles: number | null;
+  /** When the next renewal is charged and sent. Set only while `active`. */
+  nextBillingAt: string | null;
+  /** Deliveries made so far. */
+  cyclesCompleted: number;
+  /**
+   * For a monthly contract, the day of the month it belongs on. Null for days and
+   * weeks.
+   */
+  billingAnchorDay: number | null;
+  /** The trade account whose terms each renewal keeps, if any. */
+  companyId: string | null;
+  /** The order it was signed up on. */
+  createdFromOrderId: string | null;
+  /**
+   * When a pause ends by itself, within the hour after this time. Null for a pause
+   * with no end.
+   */
+  pausedUntil: string | null;
+  /** When it was ended. Null while it has not been. */
+  canceledAt: string | null;
+  /** Why it was ended, in the words sent when it was. */
+  cancelReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /**
+   * Where each renewal goes. Kept on the contract, so a change to the shopper’s
+   * saved address does not move it.
+   */
+  shippingAddress: {
+    name?: string;
+    line_one: string;
+    line_two?: string;
+    city: string;
+    state?: string;
+    country: string;
+    postal_code: string;
+  } | null;
+  /** What is sent each time. */
+  lines: {
+    id: string;
+    /** The version of the product that is sent. */
+    variantId: string;
+    quantity: number;
+    /** The product’s name. */
+    title: string;
+    /** The version’s name, such as a size. */
+    variantTitle: string | null;
+    productHandle: string | null;
+  }[];
+  /** How often it comes, in words: "Every 2 weeks". */
+  label: string;
+  /** Deliveries still owed before it may be cancelled. 0 when it is free to cancel. */
+  commitmentRemaining: number;
+  /** The card it is charged to, to tell cards apart. Null when it has none. */
+  card: {
+    brand: string | null;
+    lastFour: string | null;
+  } | null;
+  /**
+   * True when the last renewal was refused because the bank wants the cardholder to
+   * confirm it. Worked out only in the answer to a change; the list and the single
+   * read always say false.
+   */
+  needsBankConfirmation: boolean;
+}
+
+export interface SubscriptionBillingAttempt {
+  id: string;
+  subscriptionId: string;
+  storeId: string;
+  /** Which renewal this was for. 1 is the first renewal, not the first order. */
+  cycleNumber: number;
+  /** How many times this renewal has been tried, counting this one. */
+  attemptNumber: number;
+  /**
+   * `pending`: being charged now. `succeeded`: charged and placed. `failed`: the
+   * charge was refused. `deferred`: put off with nothing charged, such as when the
+   * goods were out of stock.
+   */
+  status: 'pending' | 'succeeded' | 'failed' | 'deferred';
+  /** The order it placed, once it did. */
+  orderId: string | null;
+  /** Why it did not go through, for a program. */
+  failureCode: string | null;
+  /** Why it did not go through, in the words the card’s bank or the shop gave. */
+  failureMessage: string | null;
+  attemptedAt: string;
+  /** When it will be tried again. Null when it will not. */
+  nextAttemptAt: string | null;
+}
+
+export interface SubscriptionHealth {
+  /** Running now. */
+  active: number;
+  /** Stopped because the last charge was refused. */
+  paymentFailed: number;
+  paused: number;
+  /** Ended by someone within the window. */
+  canceled: number;
+  /** Ran their course within the window. Nobody walked away. */
+  expired: number;
+  /**
+   * Those ended by someone in the window, as a share of what was running when it
+   * began, in basis points: 500 is 5%. Null when nothing was running then, which is
+   * not the same as none lost.
+   */
+  churnBps: number | null;
+  /** What people said when they ended one in the window, the ten most common first. */
+  reasons: {
+    reason: string;
+    count: number;
+  }[];
+  /** One entry for each currency, largest first. Never added together. */
+  recurring: {
+    currency: string;
+    /**
+     * What a month of the running contracts comes to at today’s prices, savings taken
+     * off, in minor units. An estimate, not a forecast.
+     */
+    monthlyAmount: number;
+    /** How many running contracts it counts. */
+    subscriptions: number;
+  }[];
+}
+
+export interface SupplierConnection {
+  id: string;
+  provider: 'zendrop';
+  /**
+   * `connected`: it works. `failed`: the supplier stopped accepting it, and
+   * `failure` says why. `revoked`: the shop disconnected it. `pending`: not
+   * finished.
+   */
+  status: 'pending' | 'connected' | 'failed' | 'revoked';
+  /** What the supplier allowed, in its own words. */
+  grantedScopes: string[];
+  connectedAt: string | null;
+  /** When the supplier last accepted it. */
+  lastVerifiedAt: string | null;
+  /** When stock was last read from the supplier. */
+  lastSyncedAt: string | null;
+  /** What the supplier said when it stopped working. */
+  failure: string | null;
+}
+
+export interface SupplierProduct {
+  /** The supplier’s own id for it. Send this to import it. */
+  externalId: string;
+  title: string;
+  description: string | null;
+  imageUrls: string[];
+  /** What the supplier suggests it sells for, in minor units. Only a suggestion. */
+  suggestedRetailAmount: number | null;
+  currency: string | null;
+  variants: {
+    externalId: string;
+    title: string;
+    sku: string | null;
+    /** What the supplier charges the shop, in minor units. */
+    costAmount: number | null;
+    /** How many the supplier says it has. Null when it does not say. */
+    available: number | null;
+    optionValues: string[];
+    imageUrl: string | null;
+  }[];
+  /** Two letter country codes it ships from. Empty when not said. */
+  shipsFrom: string[];
+  /** The supplier’s own page for it. */
+  url: string | null;
+}
+
+export interface TaxClass {
+  id: string;
+  storeId: string;
+  name: string;
+  /** Stays the same when the class is renamed. What a later import matches on. */
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaxRate {
+  id: string;
+  storeId: string;
+  /** The class it taxes. Null for the standard rate, which most shops only have. */
+  taxClassId: string | null;
+  /** Two letters, such as `GB`. Null matches every country. */
+  country: string | null;
+  /** Null matches every state. */
+  state: string | null;
+  /** Matched from the start, ignoring case and spaces. Null matches every postcode. */
+  postcode: string | null;
+  /** Null matches every city. */
+  city: string | null;
+  name: string;
+  /** In basis points: 2000 is 20%. */
+  rateBps: number;
+  /** Lowest first. At most one rate applies for each priority. */
+  priority: number;
+  /** Charged on top of the tax from earlier priorities, not only on the price. */
+  compound: boolean;
+  /** Whether delivery is taxed at this rate too. */
+  appliesToShipping: boolean;
+  /** Its place in the table as it was saved. */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TermsOffer {
+  id: string;
+  /** The basket it was asked on. */
+  sessionId: string;
+  /**
+   * `offered` stands until it runs out. `refused` is a no the shop worked out.
+   * `escalated` waits for a person. `accepted` was taken. `declined` is a person’s
+   * no. `expired` was never taken. `lapsed` was taken, then the basket changed.
+   */
+  status: 'offered' | 'refused' | 'escalated' | 'accepted' | 'declined' | 'expired' | 'lapsed';
+  /** Why the AI shopper said it should have a better price. */
+  reason: 'volume' | 'slow_stock' | 'first_order' | 'matched_quote';
+  /** Whether the shop’s own settings answered, or a person. */
+  decidedBy: 'mandate' | 'merchant';
+  currency: string;
+  /** The goods in the basket, in minor units (1999 is 19.99). */
+  subtotalMinor: number;
+  /** What the AI shopper asked the goods to come to. */
+  requestedMinor: number;
+  /** What the shop takes off. 0 on a refusal. */
+  concessionMinor: number;
+  /** How what is taken off is split across the basket. */
+  lines: {
+    lineId: string;
+    variantId: string;
+    /** This line’s share of what is taken off, in minor units. */
+    amount: number;
+  }[];
+  /** Why the shop answered as it did, in words. */
+  explanation: string;
+  /** When an offer runs out. */
+  expiresAt: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  /**
+   * The shop’s signature over `payload`, so anyone can check the offer. Null on a
+   * refusal.
+   */
+  signature: string | null;
+  /** Exactly what was signed. Null on a refusal. */
+  payload: Record<string, unknown> | null;
+}
+
+export interface TermsOfferSummary {
+  id: string;
+  /** The basket it was asked on. */
+  sessionId: string;
+  /**
+   * `offered` stands until it runs out. `refused` is a no the shop worked out.
+   * `escalated` waits for a person. `accepted` was taken. `declined` is a person’s
+   * no. `expired` was never taken. `lapsed` was taken, then the basket changed.
+   */
+  status: 'offered' | 'refused' | 'escalated' | 'accepted' | 'declined' | 'expired' | 'lapsed';
+  /** Why the AI shopper said it should have a better price. */
+  reason: 'volume' | 'slow_stock' | 'first_order' | 'matched_quote';
+  /** Whether the shop’s own settings answered, or a person. */
+  decidedBy: 'mandate' | 'merchant';
+  currency: string;
+  /** The goods in the basket, in minor units (1999 is 19.99). */
+  subtotalMinor: number;
+  /** What the AI shopper asked the goods to come to. */
+  requestedMinor: number;
+  /** What the shop takes off. 0 on a refusal. */
+  concessionMinor: number;
+  /** How what is taken off is split across the basket. */
+  lines: {
+    lineId: string;
+    variantId: string;
+    /** This line’s share of what is taken off, in minor units. */
+    amount: number;
+  }[];
+  /** Why the shop answered as it did, in words. */
+  explanation: string;
+  /** When an offer runs out. */
+  expiresAt: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+
 export interface Variant {
   id: string;
   productId: string;
@@ -1280,4 +3814,36 @@ export interface VariantExtras {
     /** Who set it: the merchant, an import, or an app’s slug. */
     source: string;
   }[];
+}
+
+export interface Vendor {
+  id: string;
+  storeId: string;
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  /** Every part is optional. Null when none was given. */
+  address: {
+    line_one?: string;
+    line_two?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    /** Two letters, such as `GB`. */
+    country?: string;
+  } | null;
+  /** What the vendor sends bills in. A new purchase order takes it. */
+  currency: string;
+  /** How many days an order usually takes to arrive. Null when nobody has said. */
+  leadTimeDays: number | null;
+  /** The shop’s own notes about the vendor. */
+  notes: string | null;
+  /**
+   * When the shop put the vendor away. Null while the shop still buys from them. A
+   * vendor is never deleted.
+   */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

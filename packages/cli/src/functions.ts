@@ -101,6 +101,7 @@ const BASKET: BasketInput = {
   discountCode: null,
   delivery: null,
   channel: 'web',
+  experiments: {},
 };
 
 const STANDARD = { id: 'standard', type: 'shipping', title: 'Standard delivery', amount: 395 };
