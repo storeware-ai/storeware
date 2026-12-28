@@ -3144,6 +3144,19 @@ export interface GetShippingLabelStartResponse {
     /** Why no label can be bought for this shop. Null when one can. */
     unavailable: ('unconfigured' | 'mode_mismatch' | 'not_offered') | null;
     mode: ('test' | 'live') | null;
+    /**
+     * Who the label is bought through. `platform` charges the card for postage. `shop`
+     * is the shop’s own Shippo account and `app` an installed app: they bill the shop,
+     * and nothing is charged here.
+     */
+    postageAccount: 'platform' | 'shop' | 'app';
+    /** The installed app that sells it. Null unless `postageAccount` is `app`. */
+    app: {
+      slug: string;
+      name: string;
+      /** Whether a person has bought a label from it. Until then nothing else may. */
+      tried: boolean;
+    } | null;
     lines: {
       lineItemId: string;
       title: string;
@@ -3211,6 +3224,17 @@ export interface QuoteShippingLabelBody {
 /** What `quoteShippingLabel` answers with. */
 export interface QuoteShippingLabelResponse {
   data: {
+    /**
+     * Who the label is bought through. `platform` charges the card for postage. `shop`
+     * is the shop’s own Shippo account and `app` an installed app: they bill the shop,
+     * and nothing is charged here.
+     */
+    postageAccount: 'platform' | 'shop' | 'app';
+    /** The installed app that sells it. Null unless `postageAccount` is `app`. */
+    app: {
+      slug: string;
+      name: string;
+    } | null;
     /** Send it back, with a `rateId`, to buy. */
     shipmentId: string;
     rates: {

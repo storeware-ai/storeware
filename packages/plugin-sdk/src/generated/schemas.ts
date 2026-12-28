@@ -3196,6 +3196,12 @@ export interface ShippingLabel {
     | 'voided'
     | 'failed'
     | 'canceled';
+  /**
+   * Who the label is bought through. `platform` charges the card for postage. `shop`
+   * is the shop’s own Shippo account and `app` an installed app: they bill the shop,
+   * and nothing is charged here.
+   */
+  postageAccount: 'platform' | 'shop' | 'app';
   livemode: boolean;
   /** A return label charged only if a carrier scans it. */
   payOnUse: boolean;
@@ -3207,8 +3213,10 @@ export interface ShippingLabel {
   trackingNumber: string | null;
   trackingUrl: string | null;
   trackingStatus: string | null;
-  /** The label to print, once it is bought. */
+  /** The label to print, once it is bought. Null for one an app sold. */
   labelUrl: string | null;
+  /** Whether there is a file to print. */
+  printable: boolean;
   commercialInvoiceUrl: string | null;
   /** The carrier’s price, in minor units. */
   amount: number;

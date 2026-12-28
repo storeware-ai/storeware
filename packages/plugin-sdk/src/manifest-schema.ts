@@ -164,6 +164,12 @@ export const MANIFEST_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'search.suggest_url':
     'Where Storeware asks what a shopper is typing in the search box. Answer within 250 ms.',
 
+  labels:
+    'Sell delivery labels to the shop. You or your carrier bill it. A person at the shop chooses your app first.',
+  'labels.url':
+    'Where Storeware asks for prices, buys, finds, voids and tracks labels. Needs orders:read.',
+  'labels.countries': 'The countries parcels may be sent from, as two-letter codes such as IN.',
+
   experiments:
     'A/B tests on the shop front, made through /api/v1/app/experiments. Needs experiments:write. The merchant can pause or end them.',
   'experiments.surfaces':

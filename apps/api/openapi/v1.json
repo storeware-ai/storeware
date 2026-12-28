@@ -18903,6 +18903,35 @@
                             }
                           ]
                         },
+                        "postageAccount": {
+                          "type": "string",
+                          "enum": ["platform", "shop", "app"],
+                          "description": "Who the label is bought through. `platform` charges the card for postage. `shop` is the shop\u2019s own Shippo account and `app` an installed app: they bill the shop, and nothing is charged here."
+                        },
+                        "app": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "tried": {
+                                  "type": "boolean",
+                                  "description": "Whether a person has bought a label from it. Until then nothing else may."
+                                }
+                              },
+                              "required": ["slug", "name", "tried"]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The installed app that sells it. Null unless `postageAccount` is `app`."
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -19063,6 +19092,8 @@
                       "required": [
                         "unavailable",
                         "mode",
+                        "postageAccount",
+                        "app",
                         "lines",
                         "packages",
                         "hasShipFrom",
@@ -19216,6 +19247,31 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "postageAccount": {
+                          "type": "string",
+                          "enum": ["platform", "shop", "app"],
+                          "description": "Who the label is bought through. `platform` charges the card for postage. `shop` is the shop\u2019s own Shippo account and `app` an installed app: they bill the shop, and nothing is charged here."
+                        },
+                        "app": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["slug", "name"]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The installed app that sells it. Null unless `postageAccount` is `app`."
+                        },
                         "shipmentId": {
                           "type": "string",
                           "description": "Send it back, with a `rateId`, to buy."
@@ -19534,6 +19590,8 @@
                         }
                       },
                       "required": [
+                        "postageAccount",
+                        "app",
                         "shipmentId",
                         "rates",
                         "refusal",
@@ -19745,7 +19803,7 @@
                   "rateId": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 3000
                   },
                   "notifyBuyer": {
                     "default": true,
@@ -58303,6 +58361,11 @@
               "canceled"
             ]
           },
+          "postageAccount": {
+            "type": "string",
+            "enum": ["platform", "shop", "app"],
+            "description": "Who the label is bought through. `platform` charges the card for postage. `shop` is the shop\u2019s own Shippo account and `app` an installed app: they bill the shop, and nothing is charged here."
+          },
           "livemode": {
             "type": "boolean"
           },
@@ -58342,8 +58405,12 @@
             "type": ["string", "null"]
           },
           "labelUrl": {
-            "description": "The label to print, once it is bought.",
+            "description": "The label to print, once it is bought. Null for one an app sold.",
             "type": ["string", "null"]
+          },
+          "printable": {
+            "type": "boolean",
+            "description": "Whether there is a file to print."
           },
           "commercialInvoiceUrl": {
             "type": ["string", "null"]
@@ -58475,6 +58542,7 @@
           "returnId",
           "direction",
           "status",
+          "postageAccount",
           "livemode",
           "payOnUse",
           "carrier",
@@ -58486,6 +58554,7 @@
           "trackingUrl",
           "trackingStatus",
           "labelUrl",
+          "printable",
           "commercialInvoiceUrl",
           "amount",
           "currency",

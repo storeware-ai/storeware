@@ -768,6 +768,29 @@
       "additionalProperties": false,
       "description": "Answer the shop’s search with product ids. The merchant turns it on, and the shop’s own search answers if you are slow."
     },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where Storeware asks for prices, buys, finds, voids and tracks labels. Needs orders:read."
+        },
+        "countries": {
+          "minItems": 1,
+          "maxItems": 250,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "description": "The countries parcels may be sent from, as two-letter codes such as IN."
+        }
+      },
+      "required": ["url", "countries"],
+      "additionalProperties": false,
+      "description": "Sell delivery labels to the shop. You or your carrier bill it. A person at the shop chooses your app first."
+    },
     "experiments": {
       "type": "object",
       "properties": {

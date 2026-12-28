@@ -151,6 +151,32 @@ label = "Left again"
     expect(problems).toContain('automations.triggers: two triggers share a key');
   });
 
+  it('reads a section that sells delivery labels, and asks orders:read of it', () => {
+    const selling = (scopes: string, labels: string) =>
+      `${BASE.replace('"products:read", "checkout:read"', scopes)}
+[labels]
+${labels}`;
+    const url = 'url = "https://reviews.example.com/labels"';
+    const manifest = parseManifest(selling('"orders:read"', `${url}\ncountries = ["IN", "GB"]`));
+    expect(manifest.labels).toEqual({
+      url: 'https://reviews.example.com/labels',
+      countries: ['IN', 'GB'],
+    });
+    expect(manifestUrls(manifest)).toContain('https://reviews.example.com/labels');
+
+    expect(problemsOf(selling('"products:read"', `${url}\ncountries = ["IN"]`))).toContain(
+      'labels: needs orders:read, which oauth.scopes does not request',
+    );
+    for (const wrong of [
+      `${url}\ncountries = ["IN", "IN"]`,
+      `${url}\ncountries = ["in"]`,
+      `${url}\ncountries = []`,
+      'url = "http://reviews.example.com/labels"\ncountries = ["IN"]',
+    ]) {
+      expect(problemsOf(selling('"orders:read"', wrong)), wrong).not.toEqual([]);
+    }
+  });
+
   it('refuses delivery rates without checkout:read, which the address and basket need', () => {
     const source = `${BASE.replace('"products:read", "checkout:read"', '"products:read"')}
 [checkout.delivery_rates]

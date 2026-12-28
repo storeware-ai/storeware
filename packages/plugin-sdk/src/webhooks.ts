@@ -75,6 +75,7 @@ export type SignedRequestKind =
   | 'rates'
   | 'search'
   | 'suggest'
+  | 'labels'
   | 'pixel';
 
 export const KIND_HEADER = 'storeware-kind';

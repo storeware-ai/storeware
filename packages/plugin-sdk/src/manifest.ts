@@ -693,6 +693,24 @@ export const manifestSchema = z
       .strict()
       .optional(),
     /**
+     * Sell delivery labels. `url` is asked for prices, to buy a label, to find
+     * one whose answer was lost, to void one and to say where a parcel is.
+     * `countries` are the ones parcels may be sent from. You or your carrier
+     * bill the shop: Storeware charges nothing for these labels and passes on
+     * no money. A person at the shop chooses your app before any label is
+     * bought from it.
+     */
+    labels: z
+      .object({
+        url: httpsUrl,
+        countries: z
+          .array(z.string().regex(/^[A-Z]{2}$/, 'an ISO 3166-1 code, upper case'))
+          .min(1)
+          .max(250),
+      })
+      .strict()
+      .optional(),
+    /**
      * A/B tests on the shop front, made and run through
      * `/api/v1/app/experiments`. `surfaces` says what your tests may change:
      * `render` (a band's settings, a landing page's composition, or a value
@@ -1120,6 +1138,17 @@ export function parseManifest(source: string): PluginManifest {
     problems.push('search: needs products:read, which oauth.scopes does not request');
   }
 
+  // A labels request carries the buyer's name, address and phone number, which
+  // is what `orders:read` grants. The merchant sees that on the consent screen.
+  if (manifest.labels) {
+    if (!declared.has('orders:read')) {
+      problems.push('labels: needs orders:read, which oauth.scopes does not request');
+    }
+    if (new Set(manifest.labels.countries).size !== manifest.labels.countries.length) {
+      problems.push('labels.countries: lists a country twice');
+    }
+  }
+
   // A product card is drawn by the shop from components, never from HTML.
   for (const entry of manifest.extensions?.storefront ?? []) {
     if (entry.block === 'storefront.product.card' && entry.format !== 'components') {
@@ -1173,6 +1202,7 @@ export function manifestUrls(manifest: PluginManifest): string[] {
     ...(manifest.checkout?.delivery_rates ? [manifest.checkout.delivery_rates.url] : []),
     ...(manifest.search ? [manifest.search.url] : []),
     ...(manifest.search?.suggest_url ? [manifest.search.suggest_url] : []),
+    ...(manifest.labels ? [manifest.labels.url] : []),
     ...(manifest.web_pixels ?? []).flatMap((p) => (p.server_url ? [p.server_url] : [])),
   ];
 }
