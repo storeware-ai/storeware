@@ -2653,9 +2653,9 @@ export interface ListOrdersQuery {
   status?:
     'created' | 'confirmed' | 'manual_review' | 'processing' | 'shipped' | 'delivered' | 'canceled';
   /**
-   * `to_send`: paid for and not all sent, and not on hold. `on_hold`: kept back by
-   * the shop. `archived`: put away by the shop. Every other list leaves archived
-   * orders out unless `search` is given.
+   * `to_send`: paid for and not all sent, not refunded in full, and not on hold.
+   * `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other
+   * list leaves archived orders out unless `search` is given.
    */
   queue?: 'to_send' | 'on_hold' | 'archived';
   /**
@@ -2967,7 +2967,10 @@ export interface GetOrderChangeResponse {
        */
       deltaTotalAmount: number;
       currency: string;
-      /** The refund it made, when it gave money back. */
+      /**
+       * The refund it made, when it gave money back. A refund smaller than the change,
+       * or none, means the rest came off what an earlier change left owed.
+       */
       adjustmentId: string | null;
       paymentId: string | null;
       actorType: ('staff' | 'customer' | 'plugin' | 'agent' | 'system') | null;
@@ -3842,7 +3845,10 @@ export interface ReceiveReturnResponse {
 /** The body `resolveReturn` sends. */
 export interface ResolveReturnBody {
   resolution: 'refund' | 'store_credit' | 'exchange';
-  /** In minor units. Leave it out to settle for what came back, less fees. */
+  /**
+   * In minor units. Leave it out to settle for what came back, less fees. Send 0
+   * with `refund` to settle goods that were never paid for.
+   */
   amount?: number;
   /** Add the delivery charge back, for a return that was the shop’s fault. */
   refundShipping?: boolean;

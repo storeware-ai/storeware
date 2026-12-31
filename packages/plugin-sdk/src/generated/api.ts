@@ -3134,11 +3134,11 @@ export interface ApiClient {
    * Confirm, decline or cancel an order change.
    *
    * Settles a pending change. Confirming moves the stock and the money and emits
-   * `order.changed.v1`: a change that gives money back refunds it to the card, and
-   * one that leaves the customer owing more is recorded as owed, not charged. A
-   * change that would refund an order paid in stablecoins, imported from another
-   * platform, or not yet paid for is refused. Declining or cancelling closes it with
-   * nothing moved.
+   * `order.changed.v1`: a change that leaves the customer owing more is recorded as
+   * owed, not charged. One that gives money back takes it off anything an earlier
+   * change left owed first, and refunds the rest to the card. A change that would
+   * refund an order paid in stablecoins, imported from another platform, or not yet
+   * paid for is refused. Declining or cancelling closes it with nothing moved.
    *
    * `POST /api/v1/stores/{storeId}/orders/{orderId}/changes/{changeId}`, with
    * `orders:write`.
@@ -3582,11 +3582,14 @@ export interface ApiClient {
    * left out. A card payment is refunded to the card; an order on account or paid
    * with credit is recorded as refunded with nothing sent. With `to` set to
    * `store_credit` the whole amount goes on the buyer’s account as store credit
-   * instead and nothing is sent to the card. Refused for an order imported from
-   * another platform, one paid in stablecoins, and one whose payment has not
-   * completed, unless it goes back as store credit; and for an amount past what is
-   * left. Emits `order.refunded.v1`. Send an `Idempotency-Key` header to make a
-   * retry safe: a second request with the same key answers what the first did.
+   * instead and nothing is sent to the card. Refused with type `extra_still_owed`
+   * when `valueOfLines` is sent with no `amount` while a change to the order left
+   * something owed: the message gives the amounts to choose from. Refused for an
+   * order imported from another platform, one paid in stablecoins, and one whose
+   * payment has not completed, unless it goes back as store credit; and for an
+   * amount past what is left. Emits `order.refunded.v1`. Send an `Idempotency-Key`
+   * header to make a retry safe: a second request with the same key answers what the
+   * first did.
    *
    * `POST /api/v1/stores/{storeId}/orders/{orderId}/refunds`, with `orders:write`.
    */
@@ -3690,9 +3693,11 @@ export interface ApiClient {
    * `store_credit`, or `exchange` (the value becomes store credit for a replacement
    * chosen next). The amount is what arrived, less any restocking fee, unless
    * `amount` says otherwise. Credit and exchange need a customer on the order.
-   * Refused with 409 before anything arrives and once settled. Emits
-   * `return.resolved.v1`. Send an `Idempotency-Key` header to make a retry safe: a
-   * second request with the same key answers what the first did.
+   * Refused with 409 before anything arrives and once settled, and with type
+   * `extra_still_owed` when `amount` is left out while a change to the order left
+   * something owed. Emits `return.resolved.v1`. Send an `Idempotency-Key` header to
+   * make a retry safe: a second request with the same key answers what the first
+   * did.
    *
    * `POST /api/v1/stores/{storeId}/returns/{returnId}/resolve`, with `orders:write`.
    */

@@ -1918,7 +1918,10 @@ export interface OrderChange {
      */
     deltaTotalAmount: number;
     currency: string;
-    /** The refund it made, when it gave money back. */
+    /**
+     * The refund it made, when it gave money back. A refund smaller than the change,
+     * or none, means the rest came off what an earlier change left owed.
+     */
     adjustmentId: string | null;
     paymentId: string | null;
     actorType: ('staff' | 'customer' | 'plugin' | 'agent' | 'system') | null;
@@ -2667,7 +2670,7 @@ export interface Redirect {
    * `manual`: written here. `derived`: written when something was renamed. `shopify`
    * or `woocommerce`: brought in by an import.
    */
-  source: 'shopify' | 'woocommerce' | 'derived' | 'manual';
+  source: 'shopify' | 'woocommerce' | 'bigcommerce' | 'derived' | 'manual';
   createdAt: string;
 }
 

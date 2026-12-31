@@ -16409,7 +16409,7 @@
             "name": "queue",
             "in": "query",
             "required": false,
-            "description": "`to_send`: paid for and not all sent, and not on hold. `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other list leaves archived orders out unless `search` is given.",
+            "description": "`to_send`: paid for and not all sent, not refunded in full, and not on hold. `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other list leaves archived orders out unless `search` is given.",
             "schema": {
               "type": "string",
               "enum": ["to_send", "on_hold", "archived"]
@@ -17798,7 +17798,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "The refund it made, when it gave money back."
+                              "description": "The refund it made, when it gave money back. A refund smaller than the change, or none, means the rest came off what an earlier change left owed."
                             },
                             "paymentId": {
                               "anyOf": [
@@ -18078,7 +18078,7 @@
       "post": {
         "operationId": "decideOrderChange",
         "summary": "Confirm, decline or cancel an order change",
-        "description": "Settles a pending change. Confirming moves the stock and the money and emits `order.changed.v1`: a change that gives money back refunds it to the card, and one that leaves the customer owing more is recorded as owed, not charged. A change that would refund an order paid in stablecoins, imported from another platform, or not yet paid for is refused. Declining or cancelling closes it with nothing moved.",
+        "description": "Settles a pending change. Confirming moves the stock and the money and emits `order.changed.v1`: a change that leaves the customer owing more is recorded as owed, not charged. One that gives money back takes it off anything an earlier change left owed first, and refunds the rest to the card. A change that would refund an order paid in stablecoins, imported from another platform, or not yet paid for is refused. Declining or cancelling closes it with nothing moved.",
         "tags": ["Orders"],
         "x-storeware-scopes": ["orders:write"],
         "parameters": [
@@ -21561,7 +21561,7 @@
       "post": {
         "operationId": "refundOrder",
         "summary": "Refund an order",
-        "description": "Refunds all or part of an order, everything still refundable when `amount` is left out. A card payment is refunded to the card; an order on account or paid with credit is recorded as refunded with nothing sent. With `to` set to `store_credit` the whole amount goes on the buyer\u2019s account as store credit instead and nothing is sent to the card. Refused for an order imported from another platform, one paid in stablecoins, and one whose payment has not completed, unless it goes back as store credit; and for an amount past what is left. Emits `order.refunded.v1`. Send an `Idempotency-Key` header to make a retry safe: a second request with the same key answers what the first did.",
+        "description": "Refunds all or part of an order, everything still refundable when `amount` is left out. A card payment is refunded to the card; an order on account or paid with credit is recorded as refunded with nothing sent. With `to` set to `store_credit` the whole amount goes on the buyer\u2019s account as store credit instead and nothing is sent to the card. Refused with type `extra_still_owed` when `valueOfLines` is sent with no `amount` while a change to the order left something owed: the message gives the amounts to choose from. Refused for an order imported from another platform, one paid in stablecoins, and one whose payment has not completed, unless it goes back as store credit; and for an amount past what is left. Emits `order.refunded.v1`. Send an `Idempotency-Key` header to make a retry safe: a second request with the same key answers what the first did.",
         "tags": ["Orders"],
         "x-storeware-scopes": ["orders:write"],
         "parameters": [
@@ -21907,6 +21907,7 @@
                 "properties": {
                   "lines": {
                     "minItems": 1,
+                    "maxItems": 500,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -22440,7 +22441,7 @@
       "post": {
         "operationId": "resolveReturn",
         "summary": "Settle a return",
-        "description": "Settles a received return as `refund` (money goes back the way it was paid), `store_credit`, or `exchange` (the value becomes store credit for a replacement chosen next). The amount is what arrived, less any restocking fee, unless `amount` says otherwise. Credit and exchange need a customer on the order. Refused with 409 before anything arrives and once settled. Emits `return.resolved.v1`. Send an `Idempotency-Key` header to make a retry safe: a second request with the same key answers what the first did.",
+        "description": "Settles a received return as `refund` (money goes back the way it was paid), `store_credit`, or `exchange` (the value becomes store credit for a replacement chosen next). The amount is what arrived, less any restocking fee, unless `amount` says otherwise. Credit and exchange need a customer on the order. Refused with 409 before anything arrives and once settled, and with type `extra_still_owed` when `amount` is left out while a change to the order left something owed. Emits `return.resolved.v1`. Send an `Idempotency-Key` header to make a retry safe: a second request with the same key answers what the first did.",
         "tags": ["Returns"],
         "x-storeware-scopes": ["orders:write"],
         "parameters": [
@@ -22475,9 +22476,9 @@
                     "enum": ["refund", "store_credit", "exchange"]
                   },
                   "amount": {
-                    "description": "In minor units. Leave it out to settle for what came back, less fees.",
+                    "description": "In minor units. Leave it out to settle for what came back, less fees. Send 0 with `refund` to settle goods that were never paid for.",
                     "type": "integer",
-                    "exclusiveMinimum": 0
+                    "minimum": 0
                   },
                   "refundShipping": {
                     "description": "Add the delivery charge back, for a return that was the shop\u2019s fault.",
@@ -46497,6 +46498,7 @@
                 "properties": {
                   "lines": {
                     "minItems": 1,
+                    "maxItems": 500,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -53649,7 +53651,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "The refund it made, when it gave money back."
+                "description": "The refund it made, when it gave money back. A refund smaller than the change, or none, means the rest came off what an earlier change left owed."
               },
               "paymentId": {
                 "anyOf": [
@@ -56294,7 +56296,7 @@
           },
           "source": {
             "type": "string",
-            "enum": ["shopify", "woocommerce", "derived", "manual"],
+            "enum": ["shopify", "woocommerce", "bigcommerce", "derived", "manual"],
             "description": "`manual`: written here. `derived`: written when something was renamed. `shopify` or `woocommerce`: brought in by an import."
           },
           "createdAt": {
@@ -63486,6 +63488,10 @@
               "creditAppliedAmount": {
                 "type": "integer",
                 "description": "Store credit spent on the order."
+              },
+              "refundedAmount": {
+                "description": "Given back so far. `totalAmount` stays what was charged.",
+                "type": "integer"
               },
               "address": {
                 "anyOf": [
