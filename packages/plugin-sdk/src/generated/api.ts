@@ -158,6 +158,7 @@ import type {
   GetAutomationResultsResponse,
   GetAutomationVocabularyResponse,
   GetBlogResponse,
+  GetBundleResponse,
   GetCheckoutSessionResponse,
   GetCollectionResponse,
   GetCompanyResponse,
@@ -225,6 +226,8 @@ import type {
   ListAutomationsResponse,
   ListBlogsQuery,
   ListBlogsResponse,
+  ListBundlesQuery,
+  ListBundlesResponse,
   ListCollectionMetafieldsResponse,
   ListCollectionProductsQuery,
   ListCollectionProductsResponse,
@@ -431,6 +434,8 @@ import type {
   SendStockTransferResponse,
   SetArticleTranslationsBody,
   SetArticleTranslationsResponse,
+  SetBundleBody,
+  SetBundleResponse,
   SetCheckoutItemQuantityBody,
   SetCheckoutItemQuantityResponse,
   SetCollectionMetafieldsBody,
@@ -445,6 +450,8 @@ import type {
   SetDiscountRulesResponse,
   SetGiftCardEnabledBody,
   SetGiftCardEnabledResponse,
+  SetInventoryBatchBody,
+  SetInventoryBatchResponse,
   SetMenuTranslationsBody,
   SetMenuTranslationsResponse,
   SetMerchandisingExperimentBody,
@@ -586,6 +593,11 @@ export interface ApiClient {
    * A page of the catalogue, newest first unless `sort` says otherwise. Archived
    * products are left out unless `status` asks for them or `ids` names them.
    * `meta.total` counts every match.
+   *
+   * Send `updatedSince` to read what changed instead. A change is one to the
+   * product, to one of its versions or prices, to its options or to its pictures.
+   * Stock is not: read that from `listStock`. Archived products are included, and
+   * `meta.total` is left out.
    *
    * `GET /api/v1/stores/{storeId}/products`, with `products:read`.
    */
@@ -755,6 +767,48 @@ export interface ApiClient {
     productId: string;
     body: ReorderProductMediaBody;
   }): Promise<void>;
+
+  /**
+   * List bundles.
+   *
+   * The products made of other products, by name, with how many of each can be sold.
+   * Archived ones are left out. Up to 200.
+   *
+   * `GET /api/v1/stores/{storeId}/bundles`, with `products:read`.
+   */
+  listBundles(input: { storeId: string; query?: ListBundlesQuery }): Promise<ListBundlesResponse>;
+
+  /**
+   * Read what is inside a bundle.
+   *
+   * The parts of a bundle, what it costs beside buying them one by one, and how many
+   * can be sold. Null for a product that is not a bundle.
+   *
+   * `GET /api/v1/stores/{storeId}/products/{productId}/bundle`, with
+   * `products:read`.
+   */
+  getBundle(input: { storeId: string; productId: string }): Promise<GetBundleResponse>;
+
+  /**
+   * Set what is inside a bundle.
+   *
+   * Makes the product a bundle of the parts given, or changes the ones it has. Send
+   * the whole list each time. A part is a `variantId`, or a `productId` to let the
+   * shopper pick the version. Give `percentOff` for a price that follows the parts,
+   * or `price` for one that stays put. A bundle has no stock of its own: selling one
+   * takes every part from its own stock. An empty list makes it an ordinary product
+   * again, answered with null. Refused with `bundle_refused` for a product with
+   * options of its own, a gift card, or a bundle inside a bundle, and
+   * `bundle_part_not_found` for a part this shop does not have.
+   *
+   * `PUT /api/v1/stores/{storeId}/products/{productId}/bundle`, with
+   * `products:write`.
+   */
+  setBundle(input: {
+    storeId: string;
+    productId: string;
+    body: SetBundleBody;
+  }): Promise<SetBundleResponse>;
 
   /**
    * Add an option to a product.
@@ -1370,9 +1424,36 @@ export interface ApiClient {
    * fewer left; a variant that is not tracked is never low or out. `meta.counts`
    * says how many of each there are under the same search.
    *
+   * Send `updatedSince` to read what moved instead: one row for each variant whose
+   * stock changed at any location, or at `locationId`. Stock held for an order
+   * counts as a change, so a sale is listed. Archived products are included,
+   * `filter` and `search` are refused, and `meta` holds no total or counts. A bundle
+   * has no stock of its own, so its parts are listed and it is not.
+   *
    * `GET /api/v1/stores/{storeId}/inventory`, with `products:read`.
    */
   listStock(input: { storeId: string; query?: ListStockQuery }): Promise<ListStockResponse>;
+
+  /**
+   * Set stock counts in bulk.
+   *
+   * Sets up to 250 shelves to what was counted on them, for a system that keeps the
+   * shop’s stock. Each row is answered by itself, in the order sent, so one that is
+   * refused does not stop the others and the call is still a 200: read `status` on
+   * every row. A count the shelf already holds is `unchanged` and writes nothing, so
+   * sending the whole shop each night costs only what moved.
+   *
+   * A row is refused when the variant or location is not in this shop, the location
+   * is kept by a supplier, the variant is a bundle, the count is below what is held
+   * for orders, or the same variant and location are in the list twice. Send an
+   * `Idempotency-Key` header and a retry is given the first answer.
+   *
+   * `POST /api/v1/stores/{storeId}/inventory/batch`, with `products:write`.
+   */
+  setInventoryBatch(input: {
+    storeId: string;
+    body: SetInventoryBatchBody;
+  }): Promise<SetInventoryBatchResponse>;
 
   /**
    * List stock on its way.
@@ -2979,6 +3060,12 @@ export interface ApiClient {
    * for each order on the page, how many units were ordered and how many have been
    * sent; `meta.labelled` names the ones with a postage label bought.
    *
+   * Send `updatedSince` to read what changed instead. A change is one to the order,
+   * to one of its lines or to one of its parcels, so a payment, a refund, an edit, a
+   * despatch and new tracking all count. A note does not. Archived orders are
+   * included, and `meta.total` is left out. An order that stops matching a narrowing
+   * you send is not listed, so leave the others out to keep a full copy.
+   *
    * `GET /api/v1/stores/{storeId}/orders`, with `orders:read`.
    */
   listOrders(input: { storeId: string; query?: ListOrdersQuery }): Promise<ListOrdersResponse>;
@@ -4545,6 +4632,11 @@ export interface ApiClient {
    * ignored. `meta.breakdown` counts every customer not archived; send `breakdown=0`
    * to leave it out.
    *
+   * Send `updatedSince` to read what changed instead. A change is one to the
+   * customer’s own details. An order is not: read those from `listOrders`. Archived
+   * customers are included unless `archived` says otherwise, and `meta` holds no
+   * total or breakdown.
+   *
    * `GET /api/v1/stores/{storeId}/customers`, with `customers:read`.
    */
   listCustomers(input: {
@@ -5765,6 +5857,9 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listProductMedia: call('listProductMedia'),
     addProductMedia: call('addProductMedia'),
     reorderProductMedia: call('reorderProductMedia'),
+    listBundles: call('listBundles'),
+    getBundle: call('getBundle'),
+    setBundle: call('setBundle'),
     addProductOption: call('addProductOption'),
     renameOption: call('renameOption'),
     addOptionValue: call('addOptionValue'),
@@ -5807,6 +5902,7 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     listCollectionTranslations: call('listCollectionTranslations'),
     setCollectionTranslations: call('setCollectionTranslations'),
     listStock: call('listStock'),
+    setInventoryBatch: call('setInventoryBatch'),
     listIncomingStock: call('listIncomingStock'),
     getInventory: call('getInventory'),
     changeInventory: call('changeInventory'),

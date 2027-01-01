@@ -276,18 +276,23 @@ async function text(context: Context, url: string): Promise<string> {
 export function searchIndex(index: string, query: string, limit = 8): string[] {
   const words = query.toLowerCase().split(/\W+/).filter(Boolean);
   if (words.length === 0) return [];
-  return index
-    .split('\n')
-    .filter((line) => line.startsWith('- ['))
-    .map((line) => {
-      const haystack = line.toLowerCase();
-      const score = words.reduce((sum, word) => sum + (haystack.includes(word) ? 1 : 0), 0);
-      return { line, score };
-    })
-    .filter((hit) => hit.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((hit) => hit.line);
+  return (
+    index
+      .split('\n')
+      // Trimmed, because a page under another is indented, and those are most of
+      // them: every command, every REST group and the theme reference.
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('- ['))
+      .map((line) => {
+        const haystack = line.toLowerCase();
+        const score = words.reduce((sum, word) => sum + (haystack.includes(word) ? 1 : 0), 0);
+        return { line, score };
+      })
+      .filter((hit) => hit.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((hit) => hit.line)
+  );
 }
 
 /** A docs page's Markdown address, only ever on the docs. Pure. */

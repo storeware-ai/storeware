@@ -10,6 +10,8 @@ const INDEX = `# Storeware Docs
 - [Verifying requests](https://storeware.ai/docs/webhooks/verifying.md): How every call from Storeware to your app is signed, and how to check it.
 - [App Bridge](https://storeware.ai/docs/extensions/app-bridge.md): Toasts, the title bar and the save bar.
 - [Test payments](https://storeware.ai/docs/get-started/test-payments.md): No money moves.
+- Theme reference
+  - [Tokens](https://storeware.ai/docs/themes/reference/tokens.md): The values a theme may set.
 `;
 
 const context = {
@@ -78,6 +80,8 @@ describe('storeware mcp', () => {
 
   it('searches the docs index and reads a page as Markdown', async () => {
     expect(searchIndex(INDEX, 'verify signed')[0]).toContain('webhooks/verifying');
+    // A page listed under another is indented, and is still a page.
+    expect(searchIndex(INDEX, 'theme tokens')[0]).toMatch(/^- \[Tokens\]/);
     const read = await answer(
       {
         jsonrpc: '2.0',

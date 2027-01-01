@@ -11,6 +11,8 @@ import type {
   AutomationBacktest,
   AutomationResults,
   Blog,
+  Bundle,
+  BundleSummary,
   CheckoutSession,
   Collection,
   Company,
@@ -42,6 +44,7 @@ import type {
   MetafieldDefinition,
   Order,
   OrderAdjustment,
+  OrderBundle,
   OrderChange,
   OrderLineItem,
   OrderNote,
@@ -118,6 +121,14 @@ export interface ListProductsQuery {
   /** How many to skip, for the next page. */
   offset?: number;
   /**
+   * Only what changed at or after this moment, oldest change first. A date and time
+   * with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort`
+   * and `offset` are refused.
+   */
+  updatedSince?: string;
+  /** The `nextCursor` of the page before, to carry on a list of changes. */
+  cursor?: string;
+  /**
    * Only the products one figure counts: `out_of_stock`, `never_read`, or `sold_30d`
    * (needs `analytics:read`). One it does not know is ignored.
    */
@@ -126,10 +137,21 @@ export interface ListProductsQuery {
 
 /** What `listProducts` answers with. */
 export interface ListProductsResponse {
-  data: ProductRow[];
+  data: (ProductRow & {
+    /** When it changed, in UTC. Only in a list of changes. */
+    changedAt?: string;
+  })[];
   meta: {
-    /** How many match, across every page. */
-    total: number;
+    /** How many match, across every page. Left out of a list of changes. */
+    total?: number;
+    /** In a list of changes: send it as `cursor` for the next page. Null on the last. */
+    nextCursor?: string | null;
+    /**
+     * In a list of changes: once you reach the last page, keep this and send it as
+     * `updatedSince` next time. It is a little before this read began, so a change
+     * being saved as you read is not missed, and you may be given a record twice.
+     */
+    nextUpdatedSince?: string;
   };
 }
 
@@ -266,6 +288,45 @@ export interface AddProductMediaResponse {
 export interface ReorderProductMediaBody {
   /** Every image, in the order wanted. */
   mediaIds: string[];
+}
+
+/** The query `listBundles` takes. */
+export interface ListBundlesQuery {
+  /** Only the bundles with this product inside. */
+  holding?: string;
+}
+
+/** What `listBundles` answers with. */
+export interface ListBundlesResponse {
+  data: BundleSummary[];
+}
+
+/** What `getBundle` answers with. */
+export interface GetBundleResponse {
+  data: Bundle | null;
+}
+
+/** The body `setBundle` sends. */
+export interface SetBundleBody {
+  parts:
+    | {
+        variantId: string;
+        quantity: number;
+      }
+    | {
+        productId: string;
+        quantity: number;
+      }[];
+  percentOff?: number;
+  price?: {
+    amount: number;
+    currency: string;
+  };
+}
+
+/** What `setBundle` answers with. */
+export interface SetBundleResponse {
+  data: Bundle | null;
 }
 
 /** The body `addProductOption` sends. */
@@ -980,11 +1041,21 @@ export interface ListStockQuery {
   limit?: number;
   /** How many to skip, for the next page. */
   offset?: number;
+  /**
+   * Only what changed at or after this moment, oldest change first. A date and time
+   * with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort`
+   * and `offset` are refused.
+   */
+  updatedSince?: string;
+  /** The `nextCursor` of the page before, to carry on a list of changes. */
+  cursor?: string;
 }
 
 /** What `listStock` answers with. */
 export interface ListStockResponse {
   data: {
+    /** When it changed, in UTC. Only in a list of changes. */
+    changedAt?: string;
     variantId: string;
     productId: string;
     productTitle: string;
@@ -997,16 +1068,76 @@ export interface ListStockResponse {
     reserved: number;
     /** On hand less reserved. */
     available: number;
+    /**
+     * A bundle, which has no stock of its own: `available` is how many its parts can
+     * make.
+     */
+    isBundle: boolean;
   }[];
   meta: {
-    /** How many match the filter and search, across every page. */
-    total: number;
-    /** How many of each `filter` there are under the same search. */
-    counts: {
+    /**
+     * How many match the filter and search, across every page. Left out of a list of
+     * changes.
+     */
+    total?: number;
+    /**
+     * How many of each `filter` there are under the same search. Left out of a list of
+     * changes.
+     */
+    counts?: {
       all: number;
       low: number;
       out: number;
     };
+    /** In a list of changes: send it as `cursor` for the next page. Null on the last. */
+    nextCursor?: string | null;
+    /**
+     * In a list of changes: once you reach the last page, keep this and send it as
+     * `updatedSince` next time. It is a little before this read began, so a change
+     * being saved as you read is not missed, and you may be given a record twice.
+     */
+    nextUpdatedSince?: string;
+  };
+}
+
+/** The body `setInventoryBatch` sends. */
+export interface SetInventoryBatchBody {
+  /** What is on each shelf now, not the difference. */
+  counts: {
+    variantId: string;
+    locationId: string;
+    onHand: number;
+  }[];
+  /** Why, for the stock history of every row. */
+  reason?: string;
+}
+
+/** What `setInventoryBatch` answers with. */
+export interface SetInventoryBatchResponse {
+  data: {
+    /** As sent. Null when it was not text. */
+    variantId: string | null;
+    /** As sent. Null when it was not text. */
+    locationId: string | null;
+    status: 'updated' | 'unchanged' | 'refused';
+    /** What is on the shelf now. Null when refused. */
+    onHand: number | null;
+    /** On hand less what is held for orders. Null when refused. */
+    available: number | null;
+    /** Why the row was refused. Null when it was not. */
+    error: {
+      /**
+       * Such as `variant_not_found`, `location_not_found`, `stock_count_below_held` or
+       * `validation_failed`.
+       */
+      type: string;
+      message: string;
+    } | null;
+  }[];
+  meta: {
+    updated: number;
+    unchanged: number;
+    refused: number;
   };
 }
 
@@ -1105,6 +1236,8 @@ export interface GetVariantStockResponse {
       sku: string | null;
       /** False for a variant that carries on selling when it runs out, or is a download. */
       tracked: boolean;
+      /** A bundle has no stock of its own. Count what is inside it instead. */
+      isBundle: boolean;
     };
     levels: {
       locationId: string;
@@ -2653,9 +2786,9 @@ export interface ListOrdersQuery {
   status?:
     'created' | 'confirmed' | 'manual_review' | 'processing' | 'shipped' | 'delivered' | 'canceled';
   /**
-   * `to_send`: paid for and not all sent, not refunded in full, and not on hold.
-   * `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other
-   * list leaves archived orders out unless `search` is given.
+   * `to_send`: paid for and not all sent, not refunded in full, not on hold and not
+   * archived. `on_hold`: kept back by the shop. `archived`: put away by the shop.
+   * Every other list leaves archived orders out unless `search` is given.
    */
   queue?: 'to_send' | 'on_hold' | 'archived';
   /**
@@ -2679,14 +2812,33 @@ export interface ListOrdersQuery {
   limit?: number;
   /** How many to skip, for the next page. */
   offset?: number;
+  /**
+   * Only what changed at or after this moment, oldest change first. A date and time
+   * with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort`
+   * and `offset` are refused.
+   */
+  updatedSince?: string;
+  /** The `nextCursor` of the page before, to carry on a list of changes. */
+  cursor?: string;
 }
 
 /** What `listOrders` answers with. */
 export interface ListOrdersResponse {
-  data: Order[];
+  data: (Order & {
+    /** When it changed, in UTC. Only in a list of changes. */
+    changedAt?: string;
+  })[];
   meta: {
-    /** How many match, across every page. */
-    total: number;
+    /** How many match, across every page. Left out of a list of changes. */
+    total?: number;
+    /** In a list of changes: send it as `cursor` for the next page. Null on the last. */
+    nextCursor?: string | null;
+    /**
+     * In a list of changes: once you reach the last page, keep this and send it as
+     * `updatedSince` next time. It is a little before this read began, so a change
+     * being saved as you read is not missed, and you may be given a record twice.
+     */
+    nextUpdatedSince?: string;
     /** Units ordered and sent, by order id, for the orders on this page. */
     units: Record<
       string,
@@ -2712,6 +2864,11 @@ export interface GetOrderResponse {
     | {
         order: Order;
         lineItems: OrderLineItem[];
+        /**
+         * The bundles bought, whose parts are among `lineItems`. Absent when there are
+         * none.
+         */
+        bundles?: OrderBundle[];
         /** Refunds, store credit, returns and disputes, newest first. */
         adjustments: OrderAdjustment[];
         /** On an order placed on account, whether the money has arrived. */
@@ -2745,6 +2902,8 @@ export interface GetOrderResponse {
           /** The product’s title, and the variant’s in parentheses. */
           title: string;
           product_id?: string;
+          /** The bundle it was bought in, when it was. */
+          description?: string;
           image_url?: string;
           quantity: {
             ordered: number;
@@ -3688,6 +3847,8 @@ export interface ListOrderReturnsResponse {
       variantTitle: string | null;
       sku: string | null;
       imageUrl: string | null;
+      /** The bundle it was bought in. One part can come back by itself. */
+      bundleTitle?: string;
       quantityOrdered: number;
       quantityShipped: number;
       quantityReturned: number;
@@ -4879,14 +5040,33 @@ export interface ListCustomersQuery {
   limit?: number;
   /** How many to skip, for the next page. */
   offset?: number;
+  /**
+   * Only what changed at or after this moment, oldest change first. A date and time
+   * with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort`
+   * and `offset` are refused.
+   */
+  updatedSince?: string;
+  /** The `nextCursor` of the page before, to carry on a list of changes. */
+  cursor?: string;
 }
 
 /** What `listCustomers` answers with. */
 export interface ListCustomersResponse {
-  data: CustomerSummary[];
+  data: (CustomerSummary & {
+    /** When it changed, in UTC. Only in a list of changes. */
+    changedAt?: string;
+  })[];
   meta: {
-    /** How many match, across every page. */
-    total: number;
+    /** How many match, across every page. Left out of a list of changes. */
+    total?: number;
+    /** In a list of changes: send it as `cursor` for the next page. Null on the last. */
+    nextCursor?: string | null;
+    /**
+     * In a list of changes: once you reach the last page, keep this and send it as
+     * `updatedSince` next time. It is a little before this read began, so a change
+     * being saved as you read is not missed, and you may be given a record twice.
+     */
+    nextUpdatedSince?: string;
     /**
      * Every customer not archived, whatever the page asks. Left out with
      * `breakdown=0`.
@@ -7441,6 +7621,21 @@ export const operations = {
     path: '/api/v1/stores/{storeId}/products/{productId}/media/order',
     scopes: ['products:write'],
   },
+  listBundles: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/bundles',
+    scopes: ['products:read'],
+  },
+  getBundle: {
+    method: 'GET',
+    path: '/api/v1/stores/{storeId}/products/{productId}/bundle',
+    scopes: ['products:read'],
+  },
+  setBundle: {
+    method: 'PUT',
+    path: '/api/v1/stores/{storeId}/products/{productId}/bundle',
+    scopes: ['products:write'],
+  },
   addProductOption: {
     method: 'POST',
     path: '/api/v1/stores/{storeId}/products/{productId}/options',
@@ -7650,6 +7845,11 @@ export const operations = {
     method: 'GET',
     path: '/api/v1/stores/{storeId}/inventory',
     scopes: ['products:read'],
+  },
+  setInventoryBatch: {
+    method: 'POST',
+    path: '/api/v1/stores/{storeId}/inventory/batch',
+    scopes: ['products:write'],
   },
   listIncomingStock: {
     method: 'GET',

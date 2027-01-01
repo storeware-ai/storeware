@@ -222,7 +222,7 @@
       "get": {
         "operationId": "listProducts",
         "summary": "List products",
-        "description": "A page of the catalogue, newest first unless `sort` says otherwise. Archived products are left out unless `status` asks for them or `ids` names them. `meta.total` counts every match.",
+        "description": "A page of the catalogue, newest first unless `sort` says otherwise. Archived products are left out unless `status` asks for them or `ids` names them. `meta.total` counts every match.\n\nSend `updatedSince` to read what changed instead. A change is one to the product, to one of its versions or prices, to its options or to its pictures. Stock is not: read that from `listStock`. Archived products are included, and `meta.total` is left out.",
         "tags": ["Products"],
         "x-storeware-scopes": ["products:read"],
         "parameters": [
@@ -302,6 +302,24 @@
             }
           },
           {
+            "name": "updatedSince",
+            "in": "query",
+            "required": false,
+            "description": "Only what changed at or after this moment, oldest change first. A date and time with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort` and `offset` are refused.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the page before, to carry on a list of changes.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "filter",
             "in": "query",
             "required": false,
@@ -323,18 +341,38 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/ProductRow"
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/ProductRow"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "changedAt": {
+                                "description": "When it changed, in UTC. Only in a list of changes.",
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
                       }
                     },
                     "meta": {
                       "type": "object",
                       "properties": {
                         "total": {
-                          "type": "integer",
-                          "description": "How many match, across every page."
+                          "description": "How many match, across every page. Left out of a list of changes.",
+                          "type": "integer"
+                        },
+                        "nextCursor": {
+                          "description": "In a list of changes: send it as `cursor` for the next page. Null on the last.",
+                          "type": ["string", "null"]
+                        },
+                        "nextUpdatedSince": {
+                          "description": "In a list of changes: once you reach the last page, keep this and send it as `updatedSince` next time. It is a little before this read began, so a change being saved as you read is not missed, and you may be given a record twice.",
+                          "type": "string"
                         }
-                      },
-                      "required": ["total"]
+                      }
                     }
                   },
                   "required": ["data", "meta"]
@@ -1367,6 +1405,263 @@
         "responses": {
           "204": {
             "description": "Done, with nothing to send back."
+          },
+          "default": {
+            "description": "An error. See the `type` for which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/bundles": {
+      "get": {
+        "operationId": "listBundles",
+        "summary": "List bundles",
+        "description": "The products made of other products, by name, with how many of each can be sold. Archived ones are left out. Up to 200.",
+        "tags": ["Products"],
+        "x-storeware-scopes": ["products:read"],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "description": "The shop.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holding",
+            "in": "query",
+            "required": false,
+            "description": "Only the bundles with this product inside.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BundleSummary"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error. See the `type` for which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/products/{productId}/bundle": {
+      "get": {
+        "operationId": "getBundle",
+        "summary": "Read what is inside a bundle",
+        "description": "The parts of a bundle, what it costs beside buying them one by one, and how many can be sold. Null for a product that is not a bundle.",
+        "tags": ["Products"],
+        "x-storeware-scopes": ["products:read"],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "description": "The shop.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "The product.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Bundle"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error. See the `type` for which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setBundle",
+        "summary": "Set what is inside a bundle",
+        "description": "Makes the product a bundle of the parts given, or changes the ones it has. Send the whole list each time. A part is a `variantId`, or a `productId` to let the shopper pick the version. Give `percentOff` for a price that follows the parts, or `price` for one that stays put. A bundle has no stock of its own: selling one takes every part from its own stock. An empty list makes it an ordinary product again, answered with null. Refused with `bundle_refused` for a product with options of its own, a gift card, or a bundle inside a bundle, and `bundle_part_not_found` for a part this shop does not have.",
+        "tags": ["Products"],
+        "x-storeware-scopes": ["products:write"],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "description": "The shop.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "The product.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "parts": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "variantId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          },
+                          "required": ["variantId", "quantity"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "productId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          },
+                          "required": ["productId", "quantity"]
+                        }
+                      ]
+                    }
+                  },
+                  "percentOff": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "price": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": ["amount", "currency"]
+                  }
+                },
+                "required": ["parts"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Bundle"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
           },
           "default": {
             "description": "An error. See the `type` for which.",
@@ -5461,7 +5756,7 @@
       "get": {
         "operationId": "listStock",
         "summary": "List stock",
-        "description": "One row per variant of every product not archived, with what is on hand, held and left to sell, added up across locations or read for one. `low` is five or fewer left; a variant that is not tracked is never low or out. `meta.counts` says how many of each there are under the same search.",
+        "description": "One row per variant of every product not archived, with what is on hand, held and left to sell, added up across locations or read for one. `low` is five or fewer left; a variant that is not tracked is never low or out. `meta.counts` says how many of each there are under the same search.\n\nSend `updatedSince` to read what moved instead: one row for each variant whose stock changed at any location, or at `locationId`. Stock held for an order counts as a change, so a sale is listed. Archived products are included, `filter` and `search` are refused, and `meta` holds no total or counts. A bundle has no stock of its own, so its parts are listed and it is not.",
         "tags": ["Inventory"],
         "x-storeware-scopes": ["products:read"],
         "parameters": [
@@ -5523,6 +5818,24 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "required": false,
+            "description": "Only what changed at or after this moment, oldest change first. A date and time with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort` and `offset` are refused.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the page before, to carry on a list of changes.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5538,6 +5851,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "changedAt": {
+                            "description": "When it changed, in UTC. Only in a list of changes.",
+                            "type": "string"
+                          },
                           "variantId": {
                             "type": "string",
                             "format": "uuid"
@@ -5569,6 +5886,10 @@
                           "available": {
                             "type": "integer",
                             "description": "On hand less reserved."
+                          },
+                          "isBundle": {
+                            "type": "boolean",
+                            "description": "A bundle, which has no stock of its own: `available` is how many its parts can make."
                           }
                         },
                         "required": [
@@ -5580,7 +5901,8 @@
                           "tracked",
                           "onHand",
                           "reserved",
-                          "available"
+                          "available",
+                          "isBundle"
                         ]
                       }
                     },
@@ -5588,10 +5910,11 @@
                       "type": "object",
                       "properties": {
                         "total": {
-                          "type": "integer",
-                          "description": "How many match the filter and search, across every page."
+                          "description": "How many match the filter and search, across every page. Left out of a list of changes.",
+                          "type": "integer"
                         },
                         "counts": {
+                          "description": "How many of each `filter` there are under the same search. Left out of a list of changes.",
                           "type": "object",
                           "properties": {
                             "all": {
@@ -5604,11 +5927,191 @@
                               "type": "integer"
                             }
                           },
-                          "required": ["all", "low", "out"],
-                          "description": "How many of each `filter` there are under the same search."
+                          "required": ["all", "low", "out"]
+                        },
+                        "nextCursor": {
+                          "description": "In a list of changes: send it as `cursor` for the next page. Null on the last.",
+                          "type": ["string", "null"]
+                        },
+                        "nextUpdatedSince": {
+                          "description": "In a list of changes: once you reach the last page, keep this and send it as `updatedSince` next time. It is a little before this read began, so a change being saved as you read is not missed, and you may be given a record twice.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": ["data", "meta"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error. See the `type` for which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/inventory/batch": {
+      "post": {
+        "operationId": "setInventoryBatch",
+        "summary": "Set stock counts in bulk",
+        "description": "Sets up to 250 shelves to what was counted on them, for a system that keeps the shop\u2019s stock. Each row is answered by itself, in the order sent, so one that is refused does not stop the others and the call is still a 200: read `status` on every row. A count the shelf already holds is `unchanged` and writes nothing, so sending the whole shop each night costs only what moved.\n\nA row is refused when the variant or location is not in this shop, the location is kept by a supplier, the variant is a bundle, the count is below what is held for orders, or the same variant and location are in the list twice. Send an `Idempotency-Key` header and a retry is given the first answer.",
+        "tags": ["Inventory"],
+        "x-storeware-scopes": ["products:write"],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "description": "The shop.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "counts": {
+                    "minItems": 1,
+                    "maxItems": 250,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "variantId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "locationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "onHand": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
                         }
                       },
-                      "required": ["total", "counts"]
+                      "required": ["variantId", "locationId", "onHand"]
+                    },
+                    "description": "What is on each shelf now, not the difference."
+                  },
+                  "reason": {
+                    "description": "Why, for the stock history of every row.",
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": ["counts"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "variantId": {
+                            "description": "As sent. Null when it was not text.",
+                            "type": ["string", "null"]
+                          },
+                          "locationId": {
+                            "description": "As sent. Null when it was not text.",
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["updated", "unchanged", "refused"]
+                          },
+                          "onHand": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What is on the shelf now. Null when refused."
+                          },
+                          "available": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "On hand less what is held for orders. Null when refused."
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "description": "Such as `variant_not_found`, `location_not_found`, `stock_count_below_held` or `validation_failed`."
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["type", "message"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why the row was refused. Null when it was not."
+                          }
+                        },
+                        "required": [
+                          "variantId",
+                          "locationId",
+                          "status",
+                          "onHand",
+                          "available",
+                          "error"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "updated": {
+                          "type": "integer"
+                        },
+                        "unchanged": {
+                          "type": "integer"
+                        },
+                        "refused": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["updated", "unchanged", "refused"]
                     }
                   },
                   "required": ["data", "meta"]
@@ -6093,6 +6596,10 @@
                             "tracked": {
                               "type": "boolean",
                               "description": "False for a variant that carries on selling when it runs out, or is a download."
+                            },
+                            "isBundle": {
+                              "type": "boolean",
+                              "description": "A bundle has no stock of its own. Count what is inside it instead."
                             }
                           },
                           "required": [
@@ -6101,7 +6608,8 @@
                             "productTitle",
                             "variantTitle",
                             "sku",
-                            "tracked"
+                            "tracked",
+                            "isBundle"
                           ]
                         },
                         "levels": {
@@ -16375,7 +16883,7 @@
       "get": {
         "operationId": "listOrders",
         "summary": "List orders",
-        "description": "A page of orders, newest first unless `sort` says otherwise. `meta.units` says, for each order on the page, how many units were ordered and how many have been sent; `meta.labelled` names the ones with a postage label bought.",
+        "description": "A page of orders, newest first unless `sort` says otherwise. `meta.units` says, for each order on the page, how many units were ordered and how many have been sent; `meta.labelled` names the ones with a postage label bought.\n\nSend `updatedSince` to read what changed instead. A change is one to the order, to one of its lines or to one of its parcels, so a payment, a refund, an edit, a despatch and new tracking all count. A note does not. Archived orders are included, and `meta.total` is left out. An order that stops matching a narrowing you send is not listed, so leave the others out to keep a full copy.",
         "tags": ["Orders"],
         "x-storeware-scopes": ["orders:read"],
         "parameters": [
@@ -16409,7 +16917,7 @@
             "name": "queue",
             "in": "query",
             "required": false,
-            "description": "`to_send`: paid for and not all sent, not refunded in full, and not on hold. `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other list leaves archived orders out unless `search` is given.",
+            "description": "`to_send`: paid for and not all sent, not refunded in full, not on hold and not archived. `on_hold`: kept back by the shop. `archived`: put away by the shop. Every other list leaves archived orders out unless `search` is given.",
             "schema": {
               "type": "string",
               "enum": ["to_send", "on_hold", "archived"]
@@ -16501,6 +17009,24 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "required": false,
+            "description": "Only what changed at or after this moment, oldest change first. A date and time with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort` and `offset` are refused.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the page before, to carry on a list of changes.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16514,15 +17040,36 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Order"
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Order"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "changedAt": {
+                                "description": "When it changed, in UTC. Only in a list of changes.",
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
                       }
                     },
                     "meta": {
                       "type": "object",
                       "properties": {
                         "total": {
-                          "type": "integer",
-                          "description": "How many match, across every page."
+                          "description": "How many match, across every page. Left out of a list of changes.",
+                          "type": "integer"
+                        },
+                        "nextCursor": {
+                          "description": "In a list of changes: send it as `cursor` for the next page. Null on the last.",
+                          "type": ["string", "null"]
+                        },
+                        "nextUpdatedSince": {
+                          "description": "In a list of changes: once you reach the last page, keep this and send it as `updatedSince` next time. It is a little before this read began, so a change being saved as you read is not missed, and you may be given a record twice.",
+                          "type": "string"
                         },
                         "units": {
                           "type": "object",
@@ -16551,7 +17098,7 @@
                           "description": "The orders on this page with a bought, unvoided label going out."
                         }
                       },
-                      "required": ["total", "units", "labelled"]
+                      "required": ["units", "labelled"]
                     }
                   },
                   "required": ["data", "meta"]
@@ -16629,6 +17176,13 @@
                               "type": "array",
                               "items": {
                                 "$ref": "#/components/schemas/OrderLineItem"
+                              }
+                            },
+                            "bundles": {
+                              "description": "The bundles bought, whose parts are among `lineItems`. Absent when there are none.",
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/OrderBundle"
                               }
                             },
                             "adjustments": {
@@ -16717,6 +17271,10 @@
                                   "product_id": {
                                     "type": "string",
                                     "format": "uuid"
+                                  },
+                                  "description": {
+                                    "description": "The bundle it was bought in, when it was.",
+                                    "type": "string"
                                   },
                                   "image_url": {
                                     "type": "string"
@@ -21766,6 +22324,10 @@
                               },
                               "imageUrl": {
                                 "type": ["string", "null"]
+                              },
+                              "bundleTitle": {
+                                "description": "The bundle it was bought in. One part can come back by itself.",
+                                "type": "string"
                               },
                               "quantityOrdered": {
                                 "type": "integer"
@@ -28422,7 +28984,7 @@
       "get": {
         "operationId": "listCustomers",
         "summary": "List customers",
-        "description": "A page of customers, newest first unless `sort` says otherwise, each with what they have bought. Archived customers are left out unless `archived` asks for them. Each narrowing takes some away, and a value that cannot be read is ignored. `meta.breakdown` counts every customer not archived; send `breakdown=0` to leave it out.",
+        "description": "A page of customers, newest first unless `sort` says otherwise, each with what they have bought. Archived customers are left out unless `archived` asks for them. Each narrowing takes some away, and a value that cannot be read is ignored. `meta.breakdown` counts every customer not archived; send `breakdown=0` to leave it out.\n\nSend `updatedSince` to read what changed instead. A change is one to the customer\u2019s own details. An order is not: read those from `listOrders`. Archived customers are included unless `archived` says otherwise, and `meta` holds no total or breakdown.",
         "tags": ["Customers"],
         "x-storeware-scopes": ["customers:read"],
         "parameters": [
@@ -28579,6 +29141,24 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "required": false,
+            "description": "Only what changed at or after this moment, oldest change first. A date and time with its time zone, such as `2027-01-31T09:00:00Z`. Page with `cursor`; `sort` and `offset` are refused.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the page before, to carry on a list of changes.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -28592,15 +29172,36 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/CustomerSummary"
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/CustomerSummary"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "changedAt": {
+                                "description": "When it changed, in UTC. Only in a list of changes.",
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
                       }
                     },
                     "meta": {
                       "type": "object",
                       "properties": {
                         "total": {
-                          "type": "integer",
-                          "description": "How many match, across every page."
+                          "description": "How many match, across every page. Left out of a list of changes.",
+                          "type": "integer"
+                        },
+                        "nextCursor": {
+                          "description": "In a list of changes: send it as `cursor` for the next page. Null on the last.",
+                          "type": ["string", "null"]
+                        },
+                        "nextUpdatedSince": {
+                          "description": "In a list of changes: once you reach the last page, keep this and send it as `updatedSince` next time. It is a little before this read began, so a change being saved as you read is not missed, and you may be given a record twice.",
+                          "type": "string"
                         },
                         "breakdown": {
                           "description": "Every customer not archived, whatever the page asks. Left out with `breakdown=0`.",
@@ -28622,8 +29223,7 @@
                           },
                           "required": ["total", "registered", "withOrders", "acceptsMarketing"]
                         }
-                      },
-                      "required": ["total"]
+                      }
                     }
                   },
                   "required": ["data", "meta"]
@@ -48654,6 +49254,225 @@
           "feedPath"
         ]
       },
+      "Bundle": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "percentOff": {
+            "description": "Percent off the parts bought one by one. Null when the price was typed.",
+            "type": ["number", "null"]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "description": "How many go in one bundle."
+                },
+                "shopperChooses": {
+                  "type": "boolean",
+                  "description": "Whether the shopper picks which version of the product goes in."
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["draft", "active", "archived"]
+                    },
+                    "imageUrl": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["id", "title", "status", "imageUrl"]
+                },
+                "variant": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "sku": {
+                          "type": ["string", "null"]
+                        }
+                      },
+                      "required": ["id", "title", "sku"]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The version that goes in. Null when the shopper picks it."
+                }
+              },
+              "required": ["position", "quantity", "shopperChooses", "product", "variant"]
+            },
+            "description": "What is inside, in the order it is shown."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "variantId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "What goes in a basket."
+                },
+                "title": {
+                  "type": "string"
+                },
+                "available": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "How many can be sold, worked out from the stock of the parts. Null when none of them can run out."
+                },
+                "runsOutFirst": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "productId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "variantId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["productId", "variantId", "title"]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The part that decides `available`."
+                },
+                "prices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "currency": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "description": "What the bundle costs, in minor units."
+                      },
+                      "separately": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What the parts cost bought one by one. Null when one has no price in this currency."
+                      }
+                    },
+                    "required": ["currency", "amount", "separately"]
+                  }
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "variantId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": ["variantId", "productId", "title", "quantity"]
+                  }
+                }
+              },
+              "required": ["variantId", "title", "available", "runsOutFirst", "prices", "parts"]
+            },
+            "description": "One for each mix of versions a shopper can pick."
+          },
+          "archivedParts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts that are archived, by name. The bundle cannot be sold while there is one."
+          }
+        },
+        "required": ["productId", "percentOff", "parts", "versions", "archivedParts"]
+      },
+      "BundleSummary": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "archived"]
+          },
+          "available": {
+            "type": "integer",
+            "description": "How many can be sold of its best stocked version."
+          },
+          "parts": {
+            "type": "integer",
+            "description": "How many different things are in one."
+          },
+          "percentOff": {
+            "description": "Null when the price was typed.",
+            "type": ["number", "null"]
+          }
+        },
+        "required": ["productId", "title", "status", "available", "parts", "percentOff"]
+      },
       "CheckoutSession": {
         "type": "object",
         "properties": {
@@ -49361,6 +50180,72 @@
                     }
                   ]
                 },
+                "bundleParts": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "variantId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variantTitle": {
+                            "type": ["string", "null"]
+                          },
+                          "productHandle": {
+                            "type": ["string", "null"]
+                          },
+                          "sku": {
+                            "type": ["string", "null"]
+                          },
+                          "imageUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "description": "How many are in one bundle."
+                          },
+                          "subtotalAmount": {
+                            "type": "integer",
+                            "description": "Its share of the line, in minor units."
+                          },
+                          "discountAmount": {
+                            "type": "integer"
+                          },
+                          "taxAmount": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "variantId",
+                          "productId",
+                          "title",
+                          "variantTitle",
+                          "productHandle",
+                          "sku",
+                          "imageUrl",
+                          "quantity",
+                          "subtotalAmount",
+                          "discountAmount",
+                          "taxAmount"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What is inside, when the line is a bundle. Null for any other line."
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
@@ -49390,6 +50275,7 @@
                 "manualDiscountAmount",
                 "taxAmount",
                 "sellingPlanId",
+                "bundleParts",
                 "createdAt",
                 "updatedAt"
               ]
@@ -53590,6 +54476,103 @@
           "disputeFees"
         ]
       },
+      "OrderBundle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "productId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "The bundle\u2019s title when it was bought."
+          },
+          "variantTitle": {
+            "type": ["string", "null"]
+          },
+          "productHandle": {
+            "type": ["string", "null"]
+          },
+          "sku": {
+            "type": ["string", "null"]
+          },
+          "imageUrl": {
+            "type": ["string", "null"]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many bundles were bought."
+          },
+          "unitAmount": {
+            "type": "number",
+            "description": "One bundle, in minor units of the order\u2019s currency."
+          },
+          "subtotalAmount": {
+            "type": "number",
+            "description": "What the bundles cost, before discount and tax. The lines that came in them add up to it."
+          },
+          "discountAmount": {
+            "type": "number",
+            "description": "Their share of the discounts."
+          },
+          "taxAmount": {
+            "type": "number",
+            "description": "Their tax."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "storeId",
+          "variantId",
+          "productId",
+          "title",
+          "variantTitle",
+          "productHandle",
+          "sku",
+          "imageUrl",
+          "quantity",
+          "unitAmount",
+          "subtotalAmount",
+          "discountAmount",
+          "taxAmount",
+          "createdAt"
+        ]
+      },
       "OrderChange": {
         "type": "object",
         "properties": {
@@ -53941,6 +54924,26 @@
               }
             ]
           },
+          "orderBundleId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bundle it was bought in, one of the order\u2019s `bundles`. The amounts here are its share of what the bundle cost. Null for a line bought by itself."
+          },
+          "bundlePartQuantity": {
+            "description": "How many of it were in each bundle. Null for a line bought by itself.",
+            "type": ["number", "null"]
+          },
+          "position": {
+            "type": "number",
+            "description": "Its place on the order, from 0."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -53972,6 +54975,9 @@
           "discountAmount",
           "taxAmount",
           "sellingPlanId",
+          "orderBundleId",
+          "bundlePartQuantity",
+          "position",
           "createdAt",
           "updatedAt"
         ]
@@ -54994,6 +56000,10 @@
                   "type": "boolean",
                   "description": "Whether it keeps selling once its stock is zero."
                 },
+                "isBundle": {
+                  "type": "boolean",
+                  "description": "Made of other products, with no stock of its own. `getBundle` says what is inside."
+                },
                 "taxClassId": {
                   "anyOf": [
                     {
@@ -55079,6 +56089,7 @@
                 "isDigital",
                 "position",
                 "continueSelling",
+                "isBundle",
                 "taxClassId",
                 "shippingClassId",
                 "cost",
@@ -62030,6 +63041,72 @@
                     }
                   ]
                 },
+                "bundleParts": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "variantId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variantTitle": {
+                            "type": ["string", "null"]
+                          },
+                          "productHandle": {
+                            "type": ["string", "null"]
+                          },
+                          "sku": {
+                            "type": ["string", "null"]
+                          },
+                          "imageUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "description": "How many are in one bundle."
+                          },
+                          "subtotalAmount": {
+                            "type": "integer",
+                            "description": "Its share of the line, in minor units."
+                          },
+                          "discountAmount": {
+                            "type": "integer"
+                          },
+                          "taxAmount": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "variantId",
+                          "productId",
+                          "title",
+                          "variantTitle",
+                          "productHandle",
+                          "sku",
+                          "imageUrl",
+                          "quantity",
+                          "subtotalAmount",
+                          "discountAmount",
+                          "taxAmount"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What is inside, when the line is a bundle. Null for any other line."
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
@@ -62059,6 +63136,7 @@
                 "manualDiscountAmount",
                 "taxAmount",
                 "sellingPlanId",
+                "bundleParts",
                 "createdAt",
                 "updatedAt"
               ]
@@ -62732,6 +63810,10 @@
           },
           "imageUrl": {
             "type": ["string", "null"]
+          },
+          "bundleTitle": {
+            "description": "The bundle it was bought in. One part can go back by itself.",
+            "type": "string"
           },
           "quantityOrdered": {
             "type": "integer"
@@ -63455,6 +64537,11 @@
                     },
                     "productHandle": {
                       "type": ["string", "null"]
+                    },
+                    "bundleId": {
+                      "description": "Which of `bundles` it came in. The amounts are its share of what that bundle cost.",
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
@@ -63462,6 +64549,47 @@
                     "variantTitle",
                     "quantity",
                     "unitAmount",
+                    "subtotalAmount",
+                    "imageUrl",
+                    "productHandle"
+                  ]
+                }
+              },
+              "bundles": {
+                "description": "The bundles bought, whose parts are among `lines`.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "variantTitle": {
+                      "type": ["string", "null"]
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    },
+                    "subtotalAmount": {
+                      "type": "integer",
+                      "description": "Minor units. The lines that came in it add up to this."
+                    },
+                    "imageUrl": {
+                      "type": ["string", "null"]
+                    },
+                    "productHandle": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "variantTitle",
+                    "quantity",
                     "subtotalAmount",
                     "imageUrl",
                     "productHandle"
@@ -63492,6 +64620,10 @@
               "refundedAmount": {
                 "description": "Given back so far. `totalAmount` stays what was charged.",
                 "type": "integer"
+              },
+              "refundedInFull": {
+                "description": "Whether everything the order came to has been given back. `false` when something was added to the order after a full refund, because that is still to come.",
+                "type": "boolean"
               },
               "address": {
                 "anyOf": [
@@ -64002,6 +65134,66 @@
               }
             ],
             "description": "Its own first picture, else the product\u2019s first. Null when there are none."
+          },
+          "bundle": {
+            "description": "What is inside, for a bundle. Buy it by its own `id`, as one thing.",
+            "type": "object",
+            "properties": {
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "variantId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "variantTitle": {
+                      "type": ["string", "null"]
+                    },
+                    "handle": {
+                      "description": "Null when the part is not on sale by itself.",
+                      "type": ["string", "null"]
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "description": "How many are in one bundle."
+                    },
+                    "imageUrl": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "productId",
+                    "variantId",
+                    "title",
+                    "variantTitle",
+                    "handle",
+                    "quantity",
+                    "imageUrl"
+                  ]
+                }
+              },
+              "separateAmount": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the parts cost bought one by one, in minor units."
+              }
+            },
+            "required": ["parts", "separateAmount"]
           }
         },
         "required": [
@@ -65212,6 +66404,12 @@
             "type": "boolean",
             "description": "Whether it keeps selling once its stock is zero."
           },
+          "isBundle": {
+            "type": "boolean"
+          },
+          "bundleDiscountBps": {
+            "type": ["number", "null"]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -65246,6 +66444,8 @@
           "requiresShipping",
           "isDigital",
           "continueSelling",
+          "isBundle",
+          "bundleDiscountBps",
           "createdAt",
           "updatedAt"
         ]

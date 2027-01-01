@@ -415,6 +415,79 @@ export interface Blog {
   feedPath: string;
 }
 
+export interface Bundle {
+  productId: string;
+  /** Percent off the parts bought one by one. Null when the price was typed. */
+  percentOff: number | null;
+  /** What is inside, in the order it is shown. */
+  parts: {
+    position: number;
+    /** How many go in one bundle. */
+    quantity: number;
+    /** Whether the shopper picks which version of the product goes in. */
+    shopperChooses: boolean;
+    product: {
+      id: string;
+      title: string;
+      status: 'draft' | 'active' | 'archived';
+      imageUrl: string | null;
+    };
+    /** The version that goes in. Null when the shopper picks it. */
+    variant: {
+      id: string;
+      title: string;
+      sku: string | null;
+    } | null;
+  }[];
+  /** One for each mix of versions a shopper can pick. */
+  versions: {
+    /** What goes in a basket. */
+    variantId: string;
+    title: string;
+    /**
+     * How many can be sold, worked out from the stock of the parts. Null when none of
+     * them can run out.
+     */
+    available: number | null;
+    /** The part that decides `available`. */
+    runsOutFirst: {
+      productId: string;
+      variantId: string;
+      title: string;
+    } | null;
+    prices: {
+      currency: string;
+      /** What the bundle costs, in minor units. */
+      amount: number;
+      /**
+       * What the parts cost bought one by one. Null when one has no price in this
+       * currency.
+       */
+      separately: number | null;
+    }[];
+    parts: {
+      variantId: string;
+      productId: string;
+      title: string;
+      quantity: number;
+    }[];
+  }[];
+  /** Parts that are archived, by name. The bundle cannot be sold while there is one. */
+  archivedParts: string[];
+}
+
+export interface BundleSummary {
+  productId: string;
+  title: string;
+  status: 'draft' | 'active' | 'archived';
+  /** How many can be sold of its best stocked version. */
+  available: number;
+  /** How many different things are in one. */
+  parts: number;
+  /** Null when the price was typed. */
+  percentOff: number | null;
+}
+
 export interface CheckoutSession {
   session: {
     id: string;
@@ -592,6 +665,24 @@ export interface CheckoutSession {
     manualDiscountAmount: number;
     taxAmount: number;
     sellingPlanId: string | null;
+    /** What is inside, when the line is a bundle. Null for any other line. */
+    bundleParts:
+      | {
+          variantId: string;
+          productId: string;
+          title: string;
+          variantTitle: string | null;
+          productHandle: string | null;
+          sku: string | null;
+          imageUrl: string | null;
+          /** How many are in one bundle. */
+          quantity: number;
+          /** Its share of the line, in minor units. */
+          subtotalAmount: number;
+          discountAmount: number;
+          taxAmount: number;
+        }[]
+      | null;
     createdAt: string;
     updatedAt: string;
   }[];
@@ -1899,6 +1990,34 @@ export interface OrderAdjustment {
   }[];
 }
 
+export interface OrderBundle {
+  id: string;
+  orderId: string;
+  storeId: string;
+  variantId: string | null;
+  productId: string | null;
+  /** The bundle’s title when it was bought. */
+  title: string;
+  variantTitle: string | null;
+  productHandle: string | null;
+  sku: string | null;
+  imageUrl: string | null;
+  /** How many bundles were bought. */
+  quantity: number;
+  /** One bundle, in minor units of the order’s currency. */
+  unitAmount: number;
+  /**
+   * What the bundles cost, before discount and tax. The lines that came in them add
+   * up to it.
+   */
+  subtotalAmount: number;
+  /** Their share of the discounts. */
+  discountAmount: number;
+  /** Their tax. */
+  taxAmount: number;
+  createdAt: string;
+}
+
 export interface OrderChange {
   change: {
     id: string;
@@ -1985,6 +2104,15 @@ export interface OrderLineItem {
   /** The line’s tax. */
   taxAmount: number;
   sellingPlanId: string | null;
+  /**
+   * The bundle it was bought in, one of the order’s `bundles`. The amounts here are
+   * its share of what the bundle cost. Null for a line bought by itself.
+   */
+  orderBundleId: string | null;
+  /** How many of it were in each bundle. Null for a line bought by itself. */
+  bundlePartQuantity: number | null;
+  /** Its place on the order, from 0. */
+  position: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -2284,6 +2412,11 @@ export interface ProductDetail {
     position: number;
     /** Whether it keeps selling once its stock is zero. */
     continueSelling: boolean;
+    /**
+     * Made of other products, with no stock of its own. `getBundle` says what is
+     * inside.
+     */
+    isBundle: boolean;
     /** The shop’s own tax rate it is sold at. Null is the standard one. */
     taxClassId: string | null;
     /** The delivery group it belongs to, which decides the rates it can go by. */
@@ -3791,6 +3924,8 @@ export interface Variant {
   isDigital: boolean;
   /** Whether it keeps selling once its stock is zero. */
   continueSelling: boolean;
+  isBundle: boolean;
+  bundleDiscountBps: number | null;
   createdAt: string;
   updatedAt: string;
 }
